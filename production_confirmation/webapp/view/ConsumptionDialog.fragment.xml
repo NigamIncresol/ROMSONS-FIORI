@@ -17,6 +17,8 @@
                     noDataText="No consumption data found."
                     class="pcOperatorTable"
                     alternateRowColors="true"
+                    mode="MultiSelect"
+                    updateFinished=".onConsumptionTableUpdateFinished"
                     width="100%"
                     fixedLayout="true"
                 >

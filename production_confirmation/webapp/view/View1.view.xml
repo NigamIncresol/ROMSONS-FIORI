@@ -565,6 +565,7 @@
                                         value="{confirmationHeaderModel>/actualCycleTime}"
                                         valueFormat="HH:mm:ss"
                                         displayFormat="HH:mm:ss"
+                                        change=".onActualCycleTimeChange"
                                         visible="{= ${productionOrderModel>/IsMouldOrder} === 'X' }"
                                     />
 

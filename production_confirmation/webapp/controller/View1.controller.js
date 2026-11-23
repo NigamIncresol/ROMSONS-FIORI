@@ -76,6 +76,70 @@ sap.ui.define(
         return "/Date(" + oDate.getTime() + ")/";
       },
 
+      // "PT06H30M15S" -> seconds (0 when blank or unparseable).
+      _isoDurationToSeconds: function (sDuration) {
+        var m = String(sDuration || "").match(
+          /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/,
+        );
+        return m
+          ? (parseInt(m[1], 10) || 0) * 3600 +
+              (parseInt(m[2], 10) || 0) * 60 +
+              (parseInt(m[3], 10) || 0)
+          : 0;
+      },
+
+      // "HH:mm:ss" (or "HH:mm") -> seconds; NaN when blank or malformed.
+      _timeToSeconds: function (sTime) {
+        var m = String(sTime || "").match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+        return m
+          ? parseInt(m[1], 10) * 3600 +
+              parseInt(m[2], 10) * 60 +
+              (parseInt(m[3], 10) || 0)
+          : NaN;
+      },
+
+      // Returns an error message when sTime lies outside the mould order's
+      // Min Cycle Time .. Max Cycle Time (inclusive), or "" when it is
+      // acceptable. Only the order's MinCycleTime / MaxCycleTime are used.
+      // A bound the order does not provide at all (missing / not an ISO
+      // duration) is not enforced; a provided value of 00:00:00 is enforced
+      // like any other.
+      _checkCycleTimeRange: function (sTime) {
+        var oOrder = this.getView().getModel("productionOrderModel");
+        var iValue = this._timeToSeconds(sTime);
+        if (isNaN(iValue)) {
+          return "Actual Cycle Time must be in HH:MM:SS format.";
+        }
+
+        var fnBound = function (sIso) {
+          return /^PT\d/.test(String(sIso || ""))
+            ? this._isoDurationToSeconds(sIso)
+            : null;
+        }.bind(this);
+
+        var sMin = oOrder.getProperty("/MinCycleTime");
+        var sMax = oOrder.getProperty("/MaxCycleTime");
+        var iMin = fnBound(sMin);
+        var iMax = fnBound(sMax);
+
+        if ((iMin !== null && iValue < iMin) || (iMax !== null && iValue > iMax)) {
+          var sMinText = this.formatDurationHMS(sMin);
+          var sMaxText = this.formatDurationHMS(sMax);
+          var sRange;
+          if (iMin !== null && iMax !== null) {
+            sRange =
+              "between Min Cycle Time (" + sMinText +
+              ") and Max Cycle Time (" + sMaxText + ")";
+          } else if (iMin !== null) {
+            sRange = "at least the Min Cycle Time (" + sMinText + ")";
+          } else {
+            sRange = "at most the Max Cycle Time (" + sMaxText + ")";
+          }
+          return "Actual Cycle Time (" + sTime + ") must be " + sRange + ".";
+        }
+        return "";
+      },
+
       // Converts "HH:MM" or "HH:MM:SS" into an ISO-8601 duration
       // ("PT06H00M00S").
       _toIsoDuration: function (sTime) {
@@ -119,6 +183,7 @@ sap.ui.define(
         this._oMaterialBatches = {};
         this._oConsumptionContext = null;
         this._bBatchDraftSaved = false;
+        this._aDraftSelectedKeys = null;
         this._fLastActivityYield = null;
         this._sScannedJobCardId = null;
 
@@ -771,9 +836,53 @@ sap.ui.define(
         console.log("Selected operation:", sOperation);
       },
 
+      // Mould orders: Actual Cycle Time must fall within the order's
+      // Min/Max Cycle Time; an out-of-range value is rejected and cleared.
+      onActualCycleTimeChange: function (oEvent) {
+        var oPicker = oEvent.getSource();
+        var sValue = oEvent.getParameter("value");
+        if (!sValue) {
+          return;
+        }
+        var sError = this._checkCycleTimeRange(sValue);
+        if (sError) {
+          MessageBox.error(sError, { title: "Invalid Actual Cycle Time" });
+          oPicker.setValue("");
+        }
+      },
+
       // ── Operator Value Help (select an operator to add to the
       //    confirmation table) ─────────────────────────────────────────
       onOpenOperatorValueHelp: function () {
+        // Mould orders need the mould inputs before any operator is added,
+        // since the operator's yield is derived from them.
+        var oView = this.getView();
+        if (
+          oView.getModel("productionOrderModel").getProperty("/IsMouldOrder") ===
+          "X"
+        ) {
+          var oHeader = oView.getModel("confirmationHeaderModel").getData();
+          var aMissing = [];
+          if (!(parseFloat(oHeader.actualCavityNo) > 0)) {
+            aMissing.push("Actual Cavity No");
+          }
+          if (!oHeader.actualCycleTime) {
+            aMissing.push("Actual Cycle Time");
+          }
+          if (!(parseFloat(oHeader.numberOfShots) > 0)) {
+            aMissing.push("Number of Shots");
+          }
+          if (aMissing.length) {
+            MessageBox.warning(
+              "Please enter " +
+                aMissing.join(", ") +
+                " before adding an operator.",
+              { title: "Details Required" },
+            );
+            return;
+          }
+        }
+
         if (!this._oOperatorValueHelpDialog) {
           this._oOperatorValueHelpDialog = sap.ui.xmlfragment(
             "productionconfirmation.view.OperatorValueHelp",
@@ -835,12 +944,43 @@ sap.ui.define(
           return;
         }
 
+        var sYield = this._calcMouldYield(oOperator, aRows);
+
+        // Adding a yield changes the total, which makes a saved goods
+        // movement draft stale — confirm before discarding it (Cancel
+        // leaves the operator out).
+        if (this._bBatchDraftSaved && sYield) {
+          MessageBox.confirm(
+            "A batch split already exists as a saved draft. Adding this " +
+              "operator changes the yield and will clear the existing batch " +
+              "split data. Continue?",
+            {
+              title: "Yield Changed",
+              actions: [MessageBox.Action.OK, MessageBox.Action.CANCEL],
+              emphasizedAction: MessageBox.Action.OK,
+              onClose: function (sAction) {
+                if (sAction === MessageBox.Action.OK) {
+                  this._clearBatchDraft();
+                  this._pushOperatorRow(oOperator, sYield);
+                }
+              }.bind(this),
+            },
+          );
+          return;
+        }
+
+        this._pushOperatorRow(oOperator, sYield);
+      },
+
+      _pushOperatorRow: function (oOperator, sYield) {
+        var oModel = this.getView().getModel("confirmationTableModel");
+        var aRows = oModel.getProperty("/results") || [];
         aRows.push(
           Object.assign({}, oOperator, {
-            yieldQty: "",
+            yieldQty: sYield,
             reworkQty: "0",
             scrapQty: "0",
-            lastValidYieldQty: "",
+            lastValidYieldQty: sYield,
           }),
         );
         oModel.setProperty("/results", aRows);
@@ -851,6 +991,57 @@ sap.ui.define(
         this.getView()
           .getModel("viewModel")
           .setProperty("/selectedOperatorLabel", "");
+      },
+
+      // Mould orders: the yield pre-filled for a newly added operator is
+      // Actual Cavity No × Number of Shots, limited to what is still
+      // unallocated across the operators already in the table, and to this
+      // operator's remaining target (Target − Confirmed) so the row stays
+      // valid under the yield-change rules. "" when nothing is left.
+      _calcMouldYield: function (oOperator, aRows) {
+        var oView = this.getView();
+        if (
+          oView.getModel("productionOrderModel").getProperty("/IsMouldOrder") !==
+          "X"
+        ) {
+          return "";
+        }
+        var oHeader = oView.getModel("confirmationHeaderModel").getData();
+        var fMaxYield =
+          (parseFloat(oHeader.actualCavityNo) || 0) *
+          (parseFloat(oHeader.numberOfShots) || 0);
+        var fAllocated = aRows.reduce(function (fSum, o) {
+          return fSum + (parseFloat(o.yieldQty) || 0);
+        }, 0);
+        var fRemainingTarget =
+          (parseFloat(oOperator.targetQty) || 0) -
+          (parseFloat(oOperator.confirmedQty) || 0);
+
+        var fYield = Math.min(fMaxYield - fAllocated, fRemainingTarget);
+        return fYield > 0 ? String(parseFloat(fYield.toFixed(3))) : "";
+      },
+
+      // Drops the saved goods-movement draft and everything cached for it.
+      _clearBatchDraft: function () {
+        var oView = this.getView();
+        this._oMaterialBatches = {};
+        this._oConsumptionContext = null;
+        this._bBatchDraftSaved = false;
+        this._aDraftSelectedKeys = null;
+        this._fLastActivityYield = null;
+        oView.setModel(new JSONModel({ results: [] }), "consumptionModel");
+        oView.setModel(new JSONModel({ results: [] }), "batchModel");
+        oView.setModel(
+          new JSONModel({
+            itemNo: "",
+            material: "",
+            materialDesc: "",
+            quantity: 0,
+            unit: "",
+            totalSplitQty: 0,
+          }),
+          "batchContextModel",
+        );
       },
 
       onRemoveConfirmationOperator: function (oEvent) {
@@ -984,29 +1175,7 @@ sap.ui.define(
               }
 
               oModel.setProperty(sPath + "/lastValidYieldQty", oRow.yieldQty);
-
-              this._oMaterialBatches = {};
-              this._oConsumptionContext = null;
-              this._bBatchDraftSaved = false;
-              this._fLastActivityYield = null;
-
-              var oView = this.getView();
-              oView.setModel(
-                new JSONModel({ results: [] }),
-                "consumptionModel",
-              );
-              oView.setModel(new JSONModel({ results: [] }), "batchModel");
-              oView.setModel(
-                new JSONModel({
-                  itemNo: "",
-                  material: "",
-                  materialDesc: "",
-                  quantity: 0,
-                  unit: "",
-                  totalSplitQty: 0,
-                }),
-                "batchContextModel",
-              );
+              this._clearBatchDraft();
             }.bind(this),
           },
         );
@@ -1199,6 +1368,7 @@ sap.ui.define(
                 originalQuantity: oMatRow.Quantity,
               });
             });
+            this._bSelectAllPending = true;
             oView.setModel(
               new JSONModel({ results: aResults }),
               "consumptionModel",
@@ -1525,7 +1695,38 @@ sap.ui.define(
       // Builds the npToConsumption-shaped array: one entry per material
       // that has at least one nonzero Split Qty batch, each carrying only
       // its nonzero-split npToBatch rows. Shared by Submit and Save-as-Draft.
-      _buildConsumptionArray: function (sOrderPadded, sOperationId) {
+      // Material Details table: every row is selected by default each time
+      // fresh consumption data is loaded; later re-renders (e.g. reopening
+      // the dialog) keep whatever the user has selected.
+      onConsumptionTableUpdateFinished: function (oEvent) {
+        if (!this._bSelectAllPending) {
+          return;
+        }
+        var oTable = oEvent.getSource();
+        if (oTable.getItems().length) {
+          oTable.selectAll();
+          this._bSelectAllPending = false;
+        }
+      },
+
+      // itemNo of every material currently ticked in the Material Details table.
+      _getSelectedMaterialKeys: function () {
+        var oTable = sap.ui.getCore().byId("consumptionTable");
+        if (!oTable) {
+          return [];
+        }
+        return oTable.getSelectedItems().map(function (oItem) {
+          return oItem.getBindingContext("consumptionModel").getObject().itemNo;
+        });
+      },
+
+      // aSelectedKeys (optional): only materials whose itemNo is listed are
+      // included; omit it to consider every material.
+      _buildConsumptionArray: function (
+        sOrderPadded,
+        sOperationId,
+        aSelectedKeys,
+      ) {
         var aConsumptionRows =
           this.getView().getModel("consumptionModel").getProperty("/results") ||
           [];
@@ -1533,6 +1734,9 @@ sap.ui.define(
 
         return aConsumptionRows
           .map(function (oMatRow) {
+            if (aSelectedKeys && aSelectedKeys.indexOf(oMatRow.itemNo) === -1) {
+              return null;
+            }
             var aBatchRows = oMaterialBatches[oMatRow.material] || [];
             var aNonZeroBatches = aBatchRows
               .filter(function (oBatchRow) {
@@ -1575,7 +1779,7 @@ sap.ui.define(
       },
 
       // ── Save as Draft ─────────────────────────────────────────────────
-      // Saves every material's consumption + its nonzero batch splits
+      // Saves the ticked materials' consumption + their nonzero batch splits
       // (same shape as the Submit payload's npToConsumption).
       onSaveConsumptionDraft: function () {
         var oCtx = this._oConsumptionContext;
@@ -1584,13 +1788,23 @@ sap.ui.define(
           .padStart(12, "0");
         var sOperationId = oCtx && oCtx.operation;
 
-        var aDraft = this._buildConsumptionArray(sOrderPadded, sOperationId);
+        var aSelectedKeys = this._getSelectedMaterialKeys();
+        if (aSelectedKeys.length === 0) {
+          sap.m.MessageToast.show("Please select at least one material.");
+          return;
+        }
+
+        var aDraft = this._buildConsumptionArray(
+          sOrderPadded,
+          sOperationId,
+          aSelectedKeys,
+        );
 
         console.log("Consumption draft:", aDraft);
 
         if (aDraft.length === 0) {
           sap.m.MessageToast.show(
-            "No materials with non-zero Split Qty to save.",
+            "No selected materials with non-zero Split Qty to save.",
           );
           return;
         }
@@ -1598,8 +1812,10 @@ sap.ui.define(
         // Remember that a draft now exists for the current yield, so a
         // later "Add Consumption" click can just re-show this data instead
         // of re-fetching, unless the yield changes (see
-        // onOperatorYieldChange, which clears this flag).
+        // onOperatorYieldChange, which clears this flag). The selection is
+        // kept so Submit sends exactly what was saved.
         this._bBatchDraftSaved = true;
+        this._aDraftSelectedKeys = aSelectedKeys;
 
         // TODO: point this at the real save-draft endpoint once available.
         sap.m.MessageToast.show("Consumption saved as draft.");
@@ -1646,6 +1862,13 @@ sap.ui.define(
           }
           if (!oHeader.numberOfShots) {
             sap.m.MessageToast.show("Please enter Number of Shots.");
+            return;
+          }
+          var sCycleError = this._checkCycleTimeRange(oHeader.actualCycleTime);
+          if (sCycleError) {
+            MessageBox.error(sCycleError, {
+              title: "Invalid Actual Cycle Time",
+            });
             return;
           }
         }
@@ -1816,6 +2039,7 @@ sap.ui.define(
         var aConsumption = this._buildConsumptionArray(
           sOrderPadded,
           sOperationId,
+          this._aDraftSelectedKeys || undefined,
         );
 
         var oProductionOrder = oView.getModel("productionOrderModel").getData();
@@ -1940,6 +2164,7 @@ sap.ui.define(
         this._oMaterialBatches = {};
         this._oConsumptionContext = null;
         this._bBatchDraftSaved = false;
+        this._aDraftSelectedKeys = null;
         this._fLastActivityYield = null;
         this._sScannedJobCardId = null;
         oModel.setProperty("/confirmationTotals", {
@@ -1995,6 +2220,13 @@ sap.ui.define(
         var oOperationSelect = this.byId("operationSelect");
         if (oOperationSelect) {
           oOperationSelect.setSelectedKey("");
+        }
+
+        // Scrolling down to Submit snaps the header shut; make sure the
+        // (now empty) filter bar and scan field are visible again.
+        var oPage = this.byId("dynamicPage");
+        if (oPage) {
+          oPage.setHeaderExpanded(true);
         }
 
         sap.m.MessageToast.show("Filters cleared.");
@@ -2053,6 +2285,7 @@ sap.ui.define(
         this._oMaterialBatches = {};
         this._oConsumptionContext = null;
         this._bBatchDraftSaved = false;
+        this._aDraftSelectedKeys = null;
         this._fLastActivityYield = null;
         oModel.setProperty("/confirmationTotals", {
           yieldQty: 0,
@@ -2577,6 +2810,19 @@ sap.ui.define(
               new JSONModel(oData),
               "productionOrderModel",
             );
+
+            // Mould order: pre-fill Actual Cavity No from the order's Mould
+            // Cavity (still editable). A zero/blank cavity is not pre-filled,
+            // so the mandatory check forces a real value.
+            if (oData.IsMouldOrder === "X") {
+              var sMouldCavity = String(oData.MouldCavity || "").trim();
+              if (parseFloat(sMouldCavity) > 0) {
+                this.getView()
+                  .getModel("confirmationHeaderModel")
+                  .setProperty("/actualCavityNo", sMouldCavity);
+              }
+            }
+
             this.getView().setModel(
               new JSONModel({ results: aOperations }),
               "operationListModel",

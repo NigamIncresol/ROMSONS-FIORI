@@ -111,6 +111,7 @@
                                     placeholder="Enter password"
                                     type="Password"
                                     width="100%"
+                                    submit="onLoginPress"
                                 />
                                 <core:Icon
                                     id="passwordToggleIcon"
