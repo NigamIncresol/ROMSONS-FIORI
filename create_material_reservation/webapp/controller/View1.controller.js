@@ -162,9 +162,11 @@ sap.ui.define(
               return oGroupMap[k];
             });
 
-            // Prefill pendReq and selection state
+            // Prefill pendReq, selection, pending/completed state
             aGroups.forEach(function (oGroup) {
               oGroup.selected = true;
+              oGroup.activeTab = "pending";
+              var nPending = 0, nCompleted = 0;
               oGroup.items.forEach(function (oItem) {
                 var fMax =
                   (parseFloat(oItem.reqQuan) || 0) -
@@ -173,7 +175,12 @@ sap.ui.define(
                   Math.max(0, parseFloat(fMax.toFixed(3))),
                 );
                 oItem.selected = true;
+                oItem.isPending = parseFloat(oItem.reqQuan) !== parseFloat(oItem.reservationQty);
+                oItem.showItem = oItem.isPending; // default: pending tab active
+                if (oItem.isPending) { nPending++; } else { nCompleted++; }
               });
+              oGroup.pendingCount = nPending;
+              oGroup.completedCount = nCompleted;
               // canSubmit: true only if at least one selected item has pendReq > 0
               oGroup.canSubmit = oGroup.items.some(function (o) {
                 return o.selected && parseFloat(o.pendReq) > 0;
@@ -221,6 +228,22 @@ sap.ui.define(
             this.byId("dynamicPage").setBusy(false);
           }.bind(this),
         });
+      },
+
+      onMaterialTabSelect: function (oEvent) {
+        var sKey = oEvent.getParameter("item").getKey();
+        var oGroupContext = oEvent.getSource().getBindingContext("materialsModel");
+        var oModel = this.getView().getModel("materialsModel");
+        var sGroupPath = oGroupContext.getPath();
+        var aItems = oModel.getProperty(sGroupPath + "/items");
+        var bShowPending = sKey === "pending";
+        aItems.forEach(function (oItem, i) {
+          oModel.setProperty(
+            sGroupPath + "/items/" + i + "/showItem",
+            bShowPending ? oItem.isPending : !oItem.isPending
+          );
+        });
+        oModel.setProperty(sGroupPath + "/activeTab", sKey);
       },
 
       _updateGroupCanSubmit: function (oModel, sGroupPath) {

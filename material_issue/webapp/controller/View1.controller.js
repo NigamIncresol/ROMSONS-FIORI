@@ -73,6 +73,7 @@ sap.ui.define(
             plant: "",
             orderId: "",
             scanRequired: false,
+            itemFilter: "pending",
             reservationNoInput: "",
             showBanner: false,
             bannerText: "",
@@ -203,6 +204,10 @@ sap.ui.define(
         });
         aItems.forEach(function (oItem) {
           oItem.batches = this._mapBatches(oItem);
+          // pending = required qty not yet fully issued
+          oItem.isPending =
+            (parseFloat(oItem.requirementQty) || 0) !==
+            (parseFloat(oItem.withdrawalQty) || 0);
         }, this);
 
         var aAllBatches = aItems.reduce(function (aAcc, oItem) {
@@ -217,6 +222,12 @@ sap.ui.define(
           items: aItems,
           // Not shown until the user clicks "Batch Info" on an item row.
           allBatches: [],
+          pendingCount: aItems.filter(function (oItem) {
+            return oItem.isPending;
+          }).length,
+          completedCount: aItems.filter(function (oItem) {
+            return !oItem.isPending;
+          }).length,
           canSubmit: true,
           _allBatchesFull: aAllBatches,
         };
@@ -308,6 +319,51 @@ sap.ui.define(
       },
 
       onItemSelectionChange: function () {
+        this._refreshSubmitState();
+      },
+
+      /**
+       * Pending / Completed toggle in the reservation panel header. Pending
+       * shows items whose required qty != issued qty, Completed the rest.
+       */
+      onItemFilterChange: function (oEvent) {
+        var sKey = oEvent.getParameter("item").getKey();
+        this.getView().getModel("appModel").setProperty("/itemFilter", sKey);
+        this._applyItemFilter(this._getItemsTable());
+      },
+
+      onItemsUpdateFinished: function (oEvent) {
+        var oTable = oEvent.getSource();
+        var sFilter = this.getView()
+          .getModel("appModel")
+          .getProperty("/itemFilter");
+        // re-apply after the table is (re)built, e.g. a new reservation
+        if (oTable.data("appliedFilter") !== sFilter) {
+          this._applyItemFilter(oTable);
+        }
+      },
+
+      _getItemsTable: function () {
+        return this.getView().findAggregatedObjects(true, function (oControl) {
+          return (
+            oControl.isA("sap.m.Table") && oControl.hasStyleClass("itemsTable")
+          );
+        })[0];
+      },
+
+      _applyItemFilter: function (oTable) {
+        var oBinding = oTable && oTable.getBinding("items");
+        if (!oBinding) {
+          return;
+        }
+        var sFilter = this.getView()
+          .getModel("appModel")
+          .getProperty("/itemFilter");
+        oTable.data("appliedFilter", sFilter);
+        oTable.removeSelections(true);
+        oBinding.filter(
+          new Filter("isPending", FilterOperator.EQ, sFilter === "pending"),
+        );
         this._refreshSubmitState();
       },
 

@@ -162,12 +162,25 @@
                                     <Toolbar>
                                         <HBox width="100%" alignItems="Center" justifyContent="SpaceBetween">
                                             <Title text="{path: 'materialsModel>reservationNumber', formatter: '.formatReservationNumber'}" level="H6" />
-                                            <ObjectStatus
-                                                icon="sap-icon://shipping-status"
-                                                text="Issue Loc: {materialsModel>issueStorgaeLoc} → Receiving Loc: {materialsModel>receivingStorgaeLoc}"
-                                                state="Information"
-                                                inverted="true"
-                                            />
+                                            <HBox alignItems="Center">
+                                                <SegmentedButton
+                                                    selectedKey="{appModel>/itemFilter}"
+                                                    selectionChange=".onItemFilterChange"
+                                                    width="16rem"
+                                                    class="sapUiSmallMarginEnd"
+                                                >
+                                                    <items>
+                                                        <SegmentedButtonItem key="pending" text="Pending ({materialsModel>pendingCount})" />
+                                                        <SegmentedButtonItem key="completed" text="Completed ({materialsModel>completedCount})" />
+                                                    </items>
+                                                </SegmentedButton>
+                                                <ObjectStatus
+                                                    icon="sap-icon://shipping-status"
+                                                    text="Issue Loc: {materialsModel>issueStorgaeLoc} → Receiving Loc: {materialsModel>receivingStorgaeLoc}"
+                                                    state="Information"
+                                                    inverted="true"
+                                                />
+                                            </HBox>
                                         </HBox>
                                     </Toolbar>
                                 </headerToolbar>
@@ -178,6 +191,8 @@
                                         sticky="ColumnHeaders"
                                         mode="MultiSelect"
                                         selectionChange=".onItemSelectionChange"
+                                        updateFinished=".onItemsUpdateFinished"
+                                        noDataText="{= ${appModel>/itemFilter} === 'pending' ? 'No pending items' : 'No completed items' }"
                                         class="materialTable itemsTable"
                                     >
                                         <columns>

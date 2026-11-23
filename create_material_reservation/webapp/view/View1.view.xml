@@ -333,6 +333,16 @@
                             <headerToolbar>
                                 <Toolbar class="storagePanelHeader">
                                     <Title text="Issue Storage Location: {materialsModel>storageLocation}" level="H5" />
+                                    <ToolbarSpacer />
+                                    <SegmentedButton
+                                        selectedKey="{materialsModel>activeTab}"
+                                        selectionChange=".onMaterialTabSelect"
+                                    >
+                                        <items>
+                                            <SegmentedButtonItem key="pending" text="Pending ({materialsModel>pendingCount})" />
+                                            <SegmentedButtonItem key="completed" text="Completed ({materialsModel>completedCount})" />
+                                        </items>
+                                    </SegmentedButton>
                                 </Toolbar>
                             </headerToolbar>
                             <content>
@@ -363,7 +373,7 @@
                                         <Column width="3rem"><Text text="UoM" /></Column>
                                     </columns>
                                     <items>
-                                        <ColumnListItem>
+                                        <ColumnListItem visible="{materialsModel>showItem}">
                                             <cells>
                                                 <CheckBox
                                                     selected="{materialsModel>selected}"
@@ -391,13 +401,20 @@
                                         </ColumnListItem>
                                     </items>
                                 </Table>
-                                <HBox justifyContent="End" class="tableSubmitBar">
+                                <HBox justifyContent="End" alignItems="Center" class="tableSubmitBar" style="gap:8px">
+                                    <MessageStrip
+                                        visible="{materialsModel>isReceivingLoc}"
+                                        text="Issue location matches receiving location — submit not allowed."
+                                        type="Warning"
+                                        showIcon="true"
+                                        showCloseButton="false"
+                                        class="sapUiTinyMarginEnd"
+                                    />
                                     <Button
                                         text="Submit Request"
                                         type="Success"
                                         press=".onSubmitRequest"
                                         enabled="{= ${materialsModel>canSubmit} &amp;&amp; !${materialsModel>isReceivingLoc} }"
-                                        tooltip="{= ${materialsModel>isReceivingLoc} ? 'Issue location matches receiving location — submission not allowed' : '' }"
                                     />
                                 </HBox>
                             </content>

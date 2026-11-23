@@ -133,7 +133,7 @@ sap.ui.define(
             var aHeaders =
               oResponse.results || oResponse.result || oResponse || [];
 
-            var aConfirmations = aHeaders.map(function (oHeader, iIndex) {
+            var aConfirmations = aHeaders.map(function (oHeader) {
               var aItems = (oHeader.npToItem && oHeader.npToItem.results) || [];
               aItems.sort(function (a, b) {
                 return (
@@ -159,7 +159,7 @@ sap.ui.define(
                 createdTime: oHeader.createdTime || "",
                 employeeId: oHeader.employeeId || "",
                 items: aItems,
-                expanded: iIndex === 0,
+                expanded: false,
               };
             }, this);
 
@@ -659,9 +659,10 @@ sap.ui.define(
           );
         });
 
-        if (aFiltered.length > 0) {
-          aFiltered[0].expanded = true;
-        }
+        // All panels start collapsed after a filter is applied
+        aAll.forEach(function (oConfirmation) {
+          oConfirmation.expanded = false;
+        });
 
         var aActiveFilters = [];
         if (sMaterialDoc) {
@@ -809,8 +810,6 @@ sap.ui.define(
         this._clearFilterFields();
         this.byId("filterMaterialDoc").setValue(sMaterialDoc || "");
         this.byId("filterMaterialDocYear").setValue(sMaterialDocYear || "");
-
-        this._expandExactMaterialDocMatches(sMaterialDoc);
 
         this.onApplyFilters();
       },
@@ -1027,22 +1026,8 @@ sap.ui.define(
           this.byId(sInputId).setValue(mFields[sInputId]);
         }, this);
 
-        this._expandExactMaterialDocMatches(mFields.filterMaterialDoc);
         this.onApplyFilters();
         this._focusQrScanInput();
-      },
-
-      /**
-       * Marks any confirmation whose materialDoc exactly matches the given
-       * value as expanded, so its panel auto-expands once the model is
-       * refreshed by _applySearch/_applyUrlMaterialDocFilter.
-       */
-      _expandExactMaterialDocMatches: function (sMaterialDoc) {
-        (this._aAllConfirmations || []).forEach(function (oConfirmation) {
-          if (oConfirmation.materialDoc === sMaterialDoc) {
-            oConfirmation.expanded = true;
-          }
-        });
       },
 
       // ─────────────────────────────────────────────────────────────

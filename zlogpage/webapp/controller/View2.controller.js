@@ -132,10 +132,8 @@ sap.ui.define(
     //   "https://webapps.romsons.com/ConfirmationList/index.html";
     // const Print_Receiving_Slip_Url =
     //   "https://webapps.romsons.com/DocumentCenter/index.html?doctype=receiving";
-
     // const Production_Order_Confirmation_Url =
     //   "https://webapps.romsons.com/ProductionOrderConfirmation/index.html";
-
     // const Order_Confirmation_List_Url =
     //   "https://webapps.romsons.com/OrderConfirmationList/index.html";
     // const Transfer_Material_Url =

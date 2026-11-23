@@ -268,33 +268,11 @@
                                     </VBox>
                                 </HBox>
 
-                                <HBox
-                                    alignItems="Center"
-                                    justifyContent="SpaceBetween"
+                                <Title
+                                    text="Issue Items"
+                                    level="H6"
                                     class="sapUiSmallMarginTop sapUiTinyMarginBottom"
-                                >
-                                    <Title text="Issue Items" level="H6" />
-                                    <HBox alignItems="Center">
-                                        <Label
-                                            text="Scan Required"
-                                            class="sapUiTinyMarginEnd"
-                                        />
-                                        <Switch
-                                            state="{appModel>/scanRequired}"
-                                            customTextOn="Yes"
-                                            customTextOff="No"
-                                            change=".onScanRequiredChange"
-                                            class="sapUiSmallMarginEnd"
-                                        />
-                                        <Button
-                                            text="Scan Bag"
-                                            type="Emphasized"
-                                            icon="sap-icon://bar-code"
-                                            enabled="{= ${appModel>/scanRequired} &amp;&amp; ${matDocModel>/issueItems/length} > 0 }"
-                                            press=".onScanBag"
-                                        />
-                                    </HBox>
-                                </HBox>
+                                />
 
                                 <!-- Empty state -->
                                 <VBox
@@ -305,9 +283,61 @@
                                     <Text text="No issue items found for this material doc / year." />
                                 </VBox>
 
+                                <HBox alignItems="Center" class="sapUiTinyMarginBottom">
+                                    <SegmentedButton
+                                        visible="{= ${matDocModel>/issueItems/length} > 0 }"
+                                        selectedKey="{appModel>/itemsView}"
+                                        selectionChange=".onItemsViewChange"
+                                        width="17rem"
+                                    >
+                                        <layoutData><FlexItemData shrinkFactor="0" /></layoutData>
+                                        <items>
+                                            <SegmentedButtonItem
+                                                key="pending"
+                                                text="{= 'Pending (' + ${matDocModel>/pendingCount} + ')' }"
+                                            />
+                                            <SegmentedButtonItem
+                                                key="completed"
+                                                text="{= 'Completed (' + ${matDocModel>/completedCount} + ')' }"
+                                            />
+                                        </items>
+                                    </SegmentedButton>
+                                        <HBox alignItems="Center" justifyContent="End">
+                                            <layoutData><FlexItemData growFactor="1" /></layoutData>
+                                            <Label
+                                                text="Scan Required"
+                                                class="sapUiTinyMarginEnd"
+                                            />
+                                            <Switch
+                                                state="{appModel>/scanRequired}"
+                                                customTextOn="Yes"
+                                                customTextOff="No"
+                                                change=".onScanRequiredChange"
+                                                class="sapUiSmallMarginEnd"
+                                            />
+                                            <Input
+                                                id="bagScanInput"
+                                                placeholder="Scan Bag QR here"
+                                                width="14rem"
+                                                enabled="{= ${appModel>/scanRequired} &amp;&amp; ${matDocModel>/issueItems/length} > 0 }"
+                                                submit=".onBagScanSubmit"
+                                                class="sapUiSmallMarginEnd"
+                                            />
+                                            <Button
+                                                text="Scan Bag"
+                                                type="Emphasized"
+                                                icon="sap-icon://bar-code"
+                                                enabled="{= ${appModel>/scanRequired} &amp;&amp; ${matDocModel>/issueItems/length} > 0 }"
+                                                press=".onScanBag"
+                                            />
+                                    </HBox>
+                                </HBox>
+
                                 <Table
+                                    id="matDocItemsTable"
                                     visible="{= ${matDocModel>/issueItems/length} > 0 }"
                                     items="{matDocModel>/issueItems}"
+                                    noDataText="{= ${appModel>/itemsView} === 'pending' ? 'No pending items.' : 'No completed items.' }"
                                     alternateRowColors="true"
                                     sticky="ColumnHeaders"
                                     mode="MultiSelect"

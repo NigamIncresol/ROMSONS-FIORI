@@ -239,25 +239,6 @@ sap.ui.define(
 
             // apply any default/active filters (e.g. Receipt Status = PENDING)
             this._applyFilters();
-
-            setTimeout(
-              function () {
-                var oFirstPanel = this.getView().findAggregatedObjects(
-                  true,
-                  function (oControl) {
-                    return (
-                      oControl.isA("sap.m.Panel") &&
-                      oControl.hasStyleClass("storagePanel")
-                    );
-                  },
-                )[0];
-
-                if (oFirstPanel) {
-                  oFirstPanel.setExpanded(true);
-                }
-              }.bind(this),
-              0,
-            );
           }.bind(this),
           error: function (jqXHR, sTextStatus, sErrorThrown) {
             console.log(

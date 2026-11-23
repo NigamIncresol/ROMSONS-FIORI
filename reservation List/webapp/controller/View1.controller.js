@@ -219,23 +219,6 @@ sap.ui.define(
             this._applyAllFilters();
             this._focusQrScanInput();
 
-            setTimeout(
-              function () {
-                var aPanels = this.getView().findAggregatedObjects(
-                  true,
-                  function (oControl) {
-                    return (
-                      oControl.isA("sap.m.Panel") &&
-                      oControl.hasStyleClass("storagePanel")
-                    );
-                  },
-                );
-                aPanels.forEach(function (oPanel, iIndex) {
-                  oPanel.setExpanded(iIndex === 0);
-                });
-              }.bind(this),
-              0,
-            );
           }.bind(this),
           error: function () {
             MessageToast.show(
@@ -621,6 +604,30 @@ sap.ui.define(
         if (oSearchField) {
           oSearchField.setValue(oAppModel.getProperty("/quickSearch"));
         }
+
+        this._collapseAllPanels();
+      },
+
+      /**
+       * Collapses every reservation panel. Panels can be reused by the list
+       * binding when the data changes, so their old expanded state is reset.
+       */
+      _collapseAllPanels: function () {
+        setTimeout(
+          function () {
+            this.getView()
+              .findAggregatedObjects(true, function (oControl) {
+                return (
+                  oControl.isA("sap.m.Panel") &&
+                  oControl.hasStyleClass("storagePanel")
+                );
+              })
+              .forEach(function (oPanel) {
+                oPanel.setExpanded(false);
+              });
+          }.bind(this),
+          0,
+        );
       },
 
       // ── Value help (F4): GET /api/f4/reservation_list/<helpId>?empid=&sesid=&plant= ──

@@ -89,6 +89,7 @@ sap.ui.define(
             orderIdInput: "",
             navType: "",
             scanRequired: false,
+            itemsView: "pending",
             materialDocId: "",
             materialDocYearId: "",
             materialDocInput: "",
@@ -110,6 +111,8 @@ sap.ui.define(
             header: {},
             issueItems: [],
             receipts: [],
+            pendingCount: 0,
+            completedCount: 0,
             hasSelection: false,
           }),
           "matDocModel",
@@ -169,8 +172,8 @@ sap.ui.define(
        * reports it as the active element (UI5 may not have it in the DOM
        * yet, or another control may grab focus during startup).
        */
-      _focusScanInput: function (iTries) {
-        var oInput = this.byId("qrScanInput");
+      _focusScanInput: function (iTries, sInputId) {
+        var oInput = this.byId(sInputId || "qrScanInput");
         var oDom = oInput && oInput.getFocusDomRef();
 
         if (oDom) {
@@ -180,7 +183,10 @@ sap.ui.define(
           }
         }
         if (iTries > 0) {
-          setTimeout(this._focusScanInput.bind(this, iTries - 1), 200);
+          setTimeout(
+            this._focusScanInput.bind(this, iTries - 1, sInputId),
+            200,
+          );
         }
       },
 
@@ -595,23 +601,61 @@ sap.ui.define(
         this._openScanner("Scan Bag QR / Barcode", function (sText) {
           console.log("Bag scan decoded data:", sText);
 
-          // e.g. "SNo  : 2610910100000545,Bth  : IBATCH-4,VenBth  : ..."
-          var oMatch = /SNo\s*:\s*([^,\s]+)/i.exec(sText || "");
-          if (!oMatch) {
+          var sQrNo = that._parseBagQr(sText);
+          if (!sQrNo) {
             MessageBox.error("invalid qr scanned");
             return;
           }
 
-          that._verifyScan(oMatch[1].trim());
+          that._verifyScan(sQrNo);
         });
       },
 
       /**
-       * Calls verifyScanCheck for a scanned serial number and adds the bag
-       * on success.
+       * Reads the bag's serial no from a bag QR payload such as
+       * "SNo  : 2610910100000545,Bth  : IBATCH-4,VenBth  : ...".
+       * Returns "" when there is no SNo.
        */
-      _verifyScan: function (sQrNo) {
+      _parseBagQr: function (sText) {
+        var oMatch = /SNo\s*:\s*([^,\s]+)/i.exec(sText || "");
+        return oMatch ? oMatch[1].trim() : "";
+      },
+
+      /**
+       * Physical scanner input for bags: the scanner types the QR text and
+       * sends Enter, which fires `submit`. Verifies and adds the bag, then
+       * clears and refocuses the field for the next scan.
+       */
+      onBagScanSubmit: function (oEvent) {
+        var oInput = oEvent.getSource();
+        var sText = (oInput.getValue() || "").trim();
+        var fnRefocus = this._focusScanInput.bind(this, 5, "bagScanInput");
+
+        if (!sText) {
+          return;
+        }
+        console.log("Bag scan input:", sText);
+        oInput.setValue("");
+
+        var sQrNo = this._parseBagQr(sText);
+        if (!sQrNo) {
+          MessageBox.error("Invalid bag QR scanned. SNo is required.", {
+            onClose: fnRefocus,
+          });
+          return;
+        }
+
+        this._verifyScan(sQrNo, fnRefocus);
+      },
+
+      /**
+       * Calls verifyScanCheck for a scanned serial number and adds the bag
+       * on success. fnDone (optional) runs once the whole flow, including
+       * any error dialog, has finished.
+       */
+      _verifyScan: function (sQrNo, fnDone) {
         var that = this;
+        fnDone = fnDone || function () {};
         var oHeader =
           this.getView().getModel("matDocModel").getProperty("/header") || {};
         var oCookies = this._parseCookies();
@@ -637,7 +681,7 @@ sap.ui.define(
           data: JSON.stringify(oPayload),
           success: function (oResponse) {
             console.log("verifyScanCheck response:", oResponse);
-            that._addScannedBag(oResponse.response || oResponse);
+            that._addScannedBag(oResponse.response || oResponse, fnDone);
           },
           error: function (xhr) {
             console.log("verifyScanCheck error:", xhr.responseText);
@@ -652,7 +696,10 @@ sap.ui.define(
             } catch (e) {
               /* keep default */
             }
-            MessageBox.error(sMessage, { title: "Scan Failed" });
+            MessageBox.error(sMessage, {
+              title: "Scan Failed",
+              onClose: fnDone,
+            });
           },
           complete: function () {
             sap.ui.core.BusyIndicator.hide();
@@ -665,10 +712,13 @@ sap.ui.define(
        * item (by material + batch) and records the bag on it; the item's
        * target qty becomes the sum of its bags.
        */
-      _addScannedBag: function (oRes) {
+      _addScannedBag: function (oRes, fnDone) {
+        fnDone = fnDone || function () {};
+
         if (oRes.Ok !== "X") {
           MessageBox.error(oRes.Message || "Scanned bag is not valid.", {
             title: "Scan Failed",
+            onClose: fnDone,
           });
           return;
         }
@@ -686,7 +736,7 @@ sap.ui.define(
               ", batch " +
               oRes.Charg +
               ") does not match any issue item.",
-            { title: "Scan Failed" },
+            { title: "Scan Failed", onClose: fnDone },
           );
           return;
         }
@@ -698,6 +748,7 @@ sap.ui.define(
         });
         if (bDuplicate) {
           MessageToast.show("Bag " + oRes.QrNo + " is already scanned.");
+          fnDone();
           return;
         }
 
@@ -714,7 +765,7 @@ sap.ui.define(
               " has only " +
               fMax +
               " pending to receive. Cannot add this bag.",
-            { title: "Scan Failed" },
+            { title: "Scan Failed", onClose: fnDone },
           );
           return;
         }
@@ -731,6 +782,7 @@ sap.ui.define(
         MessageToast.show(
           "Bag " + oRes.QrNo + " added to item " + oItem.materialDocItem + ".",
         );
+        fnDone();
       },
 
       /**
@@ -748,6 +800,7 @@ sap.ui.define(
           oItem.targetQty = this._sumBagQty(oItem);
         }, this);
         oModel.refresh(true);
+        this._focusScanInput(5, "bagScanInput");
       },
 
       /** Total qty of an item's scanned bags, as a trimmed string. */
@@ -931,6 +984,7 @@ sap.ui.define(
               };
             });
             delete oPayloadItem.bags;
+            delete oPayloadItem.isCompleted;
             return oPayloadItem;
           });
 
@@ -1105,19 +1159,41 @@ sap.ui.define(
             var aIssueItems = (
               (oHeader.npToIssueItem && oHeader.npToIssueItem.results) ||
               []
-            ).map(function (oItem) {
-              return Object.assign({}, oItem, { bags: [] });
-            });
+            ).map(
+              function (oItem) {
+                return Object.assign({}, oItem, {
+                  bags: [],
+                  isCompleted: this._isFullyReceived(oItem),
+                });
+              }.bind(this),
+            );
 
             var aReceipts =
               (oHeader.npToReceipts && oHeader.npToReceipts.results) || [];
+
+            var iCompleted = aIssueItems.filter(function (oItem) {
+              return oItem.isCompleted;
+            }).length;
 
             this.getView().getModel("matDocModel").setData({
               header: oHeader,
               issueItems: aIssueItems,
               receipts: aReceipts,
+              pendingCount: aIssueItems.length - iCompleted,
+              completedCount: iCompleted,
               hasSelection: false,
             });
+
+            // show Pending, or Completed when nothing is pending
+            this.getView()
+              .getModel("appModel")
+              .setProperty(
+                "/itemsView",
+                aIssueItems.length > iCompleted || !iCompleted
+                  ? "pending"
+                  : "completed",
+              );
+            this._applyItemsViewFilter();
 
             var oIssueDetailsPanel = this.byId("issueDetailsPanel");
             if (oIssueDetailsPanel) {
@@ -1129,6 +1205,8 @@ sap.ui.define(
               header: {},
               issueItems: [],
               receipts: [],
+              pendingCount: 0,
+              completedCount: 0,
               hasSelection: false,
             });
             MessageBox.error(
@@ -1348,6 +1426,33 @@ sap.ui.define(
             oCheckBox.setEnabled(false);
           }
         }, this);
+      },
+
+      /**
+       * Shows only the pending (issued != received) or completed
+       * (issued == received) issue items, per the Pending / Completed toggle.
+       */
+      _applyItemsViewFilter: function () {
+        var oTable = this.byId("matDocItemsTable");
+        var oBinding = oTable && oTable.getBinding("items");
+        if (!oBinding) {
+          return;
+        }
+
+        var bCompleted =
+          this.getView().getModel("appModel").getProperty("/itemsView") ===
+          "completed";
+        oBinding.filter(
+          new Filter("isCompleted", FilterOperator.EQ, bCompleted),
+        );
+        oTable.removeSelections(true);
+        this.getView()
+          .getModel("matDocModel")
+          .setProperty("/hasSelection", false);
+      },
+
+      onItemsViewChange: function () {
+        this._applyItemsViewFilter();
       },
 
       onItemsUpdateFinished: function (oEvent) {
