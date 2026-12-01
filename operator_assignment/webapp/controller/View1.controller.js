@@ -5,8 +5,9 @@ sap.ui.define(
     "sap/ui/model/json/JSONModel",
     "sap/ui/core/HTML",
     "sap/m/Dialog",
+    "operatorassignment/model/formatter",
   ],
-  (Controller, MessageBox, JSONModel, HTML, Dialog) => {
+  (Controller, MessageBox, JSONModel, HTML, Dialog, formatter) => {
     "use strict";
 
     const Base_url = "http://localhost:3000";
@@ -521,6 +522,7 @@ sap.ui.define(
           displayName: oOp.name + " (" + oOp.id + ")",
           hours: "",
           originalHours: "",
+          originalTargetQty: 0,
           avlHoursMax: fAvlHours,
           targetQty: 0,
           freeHours: fAvlHours,
@@ -528,6 +530,9 @@ sap.ui.define(
           isMachineSpecific: !!oModel.getProperty(
             sDeptPath + "/isMachineSpecific",
           ),
+          isTargetDriven:
+            !!oModel.getProperty(sDeptPath + "/isLaborSpecific") &&
+            !oModel.getProperty(sDeptPath + "/isMachineSpecific"),
           remark: "",
           isNew: true,
           isModified: false,
@@ -616,21 +621,6 @@ sap.ui.define(
         const sShiftId = oModel.getProperty("/summary/shiftId");
         const sShiftDate = new Date().toISOString().split("T")[0] + "T00:00:00";
 
-        var fnToIsoDuration = function (fDecimalHours) {
-          var fVal = parseFloat(fDecimalHours) || 0;
-          var iH = Math.floor(fVal);
-          var iM = Math.floor((fVal - iH) * 60);
-          var iS = Math.round(((fVal - iH) * 60 - iM) * 60);
-          return (
-            "PT" +
-            String(iH).padStart(2, "0") +
-            "H" +
-            String(iM).padStart(2, "0") +
-            "M" +
-            String(iS).padStart(2, "0") +
-            "S"
-          );
-        };
 
         var oAvailOp = (oModel.getProperty("/availableOperators") || []).find(
           function (op) {
@@ -646,8 +636,8 @@ sap.ui.define(
           shiftId: sShiftId,
           employeeId: oOp.id,
           operation: oDept.operation,
-          plannedHrs: fnToIsoDuration(oOp.hours),
-          freeHrs: fnToIsoDuration(fFreeHoursVal),
+          plannedHrs: formatter.toIsoDuration(oOp.hours),
+          freeHrs: formatter.toIsoDuration(fFreeHoursVal),
           shiftDate: sShiftDate,
           targetQty: String(oOp.targetQty),
           sessionId: oSession.sessionId,
@@ -725,7 +715,8 @@ sap.ui.define(
           sOpPath + "/isMachineSpecific",
         );
 
-        const sVal = oInput.getValue().trim();
+        const vParsedHours = formatter.parseHours(oInput.getValue());
+        const sVal = vParsedHours === null ? "0" : String(vParsedHours);
         if (sVal === "") {
           oModel.setProperty(sOpPath + "/hours", "");
           oModel.setProperty(sOpPath + "/freeHours", fAvlHoursMax);
@@ -752,10 +743,10 @@ sap.ui.define(
           sap.m.MessageToast.show(
             sOpName +
               " only has " +
-              fRemainingFree +
-              "h free. Maximum allowed is " +
-              fAvlHoursMax +
-              "h.",
+              formatter.hoursHMS(fRemainingFree) +
+              " free. Maximum allowed is " +
+              formatter.hoursHMS(fAvlHoursMax) +
+              ".",
           );
           var fPrevHours = bIsNewOp ? 0 : fSavedHours;
           oInput.setValue(fPrevHours || "");
@@ -923,13 +914,14 @@ sap.ui.define(
         const bIsNewOp = oModel.getProperty(sOpPath + "/isNew");
         const fOriginalTarget = bIsNewOp
           ? 0
-          : parseFloat(oModel.getProperty(sOpPath + "/targetQty")) || 0;
+          : parseFloat(oModel.getProperty(sOpPath + "/originalTargetQty")) || 0;
+        const bTargetDriven = !!oModel.getProperty(sOpPath + "/isTargetDriven");
 
-        // Assigned hours must be filled in before the target qty.
+        // Machine-specific: assigned hours must be filled in before the target qty.
         const sHours = (oModel.getProperty(sOpPath + "/hours") || "")
           .toString()
           .trim();
-        if (sHours === "") {
+        if (!bTargetDriven && sHours === "") {
           sap.m.MessageToast.show(
             "Please enter Assigned Hours for " + sOpName + " first.",
           );
@@ -951,13 +943,11 @@ sap.ui.define(
           return i === iRowIdx ? fSum : fSum + (parseFloat(oOp.targetQty) || 0);
         }, 0);
 
-        if (fOthersTotal + fTargetQty > fOperTargetQty) {
+        if (fTargetQty > fOperTargetQty) {
           MessageBox.error(
-            "Total Target Qty for this operation cannot exceed " +
+            "Target Qty can't exceed the per shift qty (" +
               fOperTargetQty +
-              " (per shift). Already filled: " +
-              fOthersTotal +
-              ".",
+              ").",
             { title: "Target Qty Exceeded" },
           );
           oInput.setValue(fOriginalTarget || "");
@@ -966,8 +956,8 @@ sap.ui.define(
         }
 
         // Sum of target qty across operators must also not exceed
-        // Production Details: Quantity - Yield Qty. On exceed, remove
-        // this operator's row entirely once the user acknowledges.
+        // Production Details: Quantity - Yield Qty. On exceed, show the
+        // pending qty and clear the entered target qty (row is kept).
         const fQuantity =
           parseFloat(oModel.getProperty(sDeptPath + "/quantity")) || 0;
         const fYieldQty =
@@ -975,28 +965,75 @@ sap.ui.define(
         const fPendingQty = fQuantity - fYieldQty;
 
         if (fOthersTotal + fTargetQty > fPendingQty) {
-          var that = this;
           MessageBox.error(
-            "Total Target Qty for this operation cannot exceed the pending quantity (Quantity - Yield Qty = " +
-              fPendingQty +
-              "). This operator's row will be removed.",
-            {
-              title: "Target Qty Exceeded",
-              onClose: function () {
-                const oOpToRemove = oModel.getProperty(sOpPath);
-                if (oOpToRemove) {
-                  that._doRemoveOperator(
-                    null,
-                    sOpPath,
-                    sDeptPath,
-                    iRowIdx,
-                    oOpToRemove,
-                  );
-                }
-              },
+            "Target qty can't exceed the order's pending qty.\nPending qty: " +
+              fPendingQty,
+            { title: "Target Qty Exceeded" },
+          );
+          oInput.setValue("");
+          oModel.setProperty(sOpPath + "/targetQty", 0);
+          if (bTargetDriven) {
+            oModel.setProperty(
+              sOpPath + "/freeHours",
+              (parseFloat(oModel.getProperty(sOpPath + "/freeHours")) || 0) +
+                (parseFloat(oModel.getProperty(sOpPath + "/hours")) || 0),
+            );
+            oModel.setProperty(sOpPath + "/hours", "");
+          }
+          this._refreshAll(sDeptPath);
+          return;
+        }
+
+        if (bTargetDriven) {
+          // Labour-specific: hours are derived from the entered target qty.
+          const fOperHrs =
+            parseFloat(oModel.getProperty(sDeptPath + "/operHrs")) || SHIFT_HOURS;
+          const fHoursNew =
+            fOperTargetQty > 0
+              ? Math.round((fTargetQty / fOperTargetQty) * fOperHrs * 100) / 100
+              : 0;
+          const fSavedHours = bIsNewOp
+            ? 0
+            : parseFloat(oModel.getProperty(sOpPath + "/originalHours")) || 0;
+          const oAvailOp = (oModel.getProperty("/availableOperators") || []).find(
+            function (op) {
+              return op.id === oModel.getProperty(sOpPath + "/id");
             },
           );
-          return;
+          const fRemainingFree = oAvailOp
+            ? parseFloat(oAvailOp.freeHoursVal) || 0
+            : 0;
+          const fAvlHoursMax = fSavedHours + fRemainingFree;
+
+          console.log(
+            "[TargetChange -> Hours]",
+            sOpName,
+            "| target:",
+            fTargetQty,
+            "| hours:",
+            fHoursNew,
+            "| max hrs:",
+            fAvlHoursMax,
+          );
+
+          if (fHoursNew > fAvlHoursMax) {
+            MessageBox.error(
+              sOpName +
+                " needs " +
+                formatter.hoursHMS(fHoursNew) +
+                " for a target of " +
+                fTargetQty +
+                ", but only has " +
+                formatter.hoursHMS(fAvlHoursMax) +
+                " free.",
+              { title: "Hours Exceeded" },
+            );
+            oInput.setValue(fOriginalTarget || "");
+            oModel.setProperty(sOpPath + "/targetQty", fOriginalTarget);
+            return;
+          }
+          oModel.setProperty(sOpPath + "/hours", fHoursNew === 0 ? "" : fHoursNew);
+          oModel.setProperty(sOpPath + "/freeHours", fAvlHoursMax - fHoursNew);
         }
 
         oModel.setProperty(sOpPath + "/targetQty", fTargetQty);
@@ -1015,6 +1052,17 @@ sap.ui.define(
 
         var fnDiscard = function () {
           const fReset = bIsNewOp ? 0 : fOriginalTarget;
+          if (bTargetDriven) {
+            const fOrigHrs = bIsNewOp
+              ? ""
+              : oModel.getProperty(sOpPath + "/originalHours");
+            oModel.setProperty(sOpPath + "/hours", fOrigHrs);
+            oModel.setProperty(
+              sOpPath + "/freeHours",
+              (parseFloat(oModel.getProperty(sOpPath + "/freeHours")) || 0) +
+                (parseFloat(fOrigHrs) || 0),
+            );
+          }
           oModel.setProperty(sOpPath + "/targetQty", fReset);
           oModel.setProperty(sOpPath + "/isModified", false);
           oInput.setValue(fReset || "");
@@ -1667,21 +1715,9 @@ sap.ui.define(
                   var sName = oAvail ? oAvail.name : oItem.employeeId;
                   var sDesig = oAvail ? oAvail.designation : "";
                   var fHours = oItem.plannedHrs
-                    ? parseInt(
-                        (oItem.plannedHrs.match(/PT(\d+)H/) || [])[1] || 0,
-                      ) +
-                      parseInt(
-                        (oItem.plannedHrs.match(/(\d+)M/) || [])[1] || 0,
-                      ) /
-                        60
+                    ? formatter.isoToHours(oItem.plannedHrs)
                     : SHIFT_HOURS;
-                  var fFreeHrs = oItem.freeHrs
-                    ? parseInt(
-                        (oItem.freeHrs.match(/PT(\d+)H/) || [])[1] || 0,
-                      ) +
-                      parseInt((oItem.freeHrs.match(/(\d+)M/) || [])[1] || 0) /
-                        60
-                    : 0;
+                  var fFreeHrs = formatter.isoToHours(oItem.freeHrs);
                   return {
                     id: oItem.employeeId,
                     name: sName,
@@ -1689,11 +1725,14 @@ sap.ui.define(
                     displayName: sName + " (" + oItem.employeeId + ")",
                     hours: fHours,
                     originalHours: fHours,
+                    originalTargetQty: parseFloat(oItem.targetQty) || 0,
                     avlHoursMax: fHours,
                     targetQty: parseFloat(oItem.targetQty) || 0,
                     freeHours: fFreeHrs,
                     operHrs: oDept.operHrs || SHIFT_HOURS,
                     isMachineSpecific: !!oDept.isMachineSpecific,
+                    isTargetDriven:
+                      !!oDept.isLaborSpecific && !oDept.isMachineSpecific,
                     remark: "",
                     isNew: false,
                     isModified: false,
@@ -1752,21 +1791,6 @@ sap.ui.define(
         const sShiftId = oModel.getProperty("/summary/shiftId");
         const sShiftDate = new Date().toISOString().split("T")[0] + "T00:00:00";
 
-        var fnToIsoDuration = function (fDecimalHours) {
-          var fVal = parseFloat(fDecimalHours) || 0;
-          var iH = Math.floor(fVal);
-          var iM = Math.floor((fVal - iH) * 60);
-          var iS = Math.round(((fVal - iH) * 60 - iM) * 60);
-          return (
-            "PT" +
-            String(iH).padStart(2, "0") +
-            "H" +
-            String(iM).padStart(2, "0") +
-            "M" +
-            String(iS).padStart(2, "0") +
-            "S"
-          );
-        };
 
         var bIsNew = oOp.isNew;
         var sUrl = bIsNew
@@ -1796,8 +1820,8 @@ sap.ui.define(
               status: "",
               employeeId: oOp.id,
               houseId: sHouseId,
-              plannedHrs: fnToIsoDuration(oOp.hours),
-              freeHrs: fnToIsoDuration(fFreeHoursVal),
+              plannedHrs: formatter.toIsoDuration(oOp.hours),
+              freeHrs: formatter.toIsoDuration(fFreeHoursVal),
               targetQty: String(oOp.targetQty),
               unit: oDept.unit,
             }
@@ -1806,8 +1830,8 @@ sap.ui.define(
               shiftId: sShiftId,
               employeeId: oOp.id,
               operation: oDept.operation,
-              plannedHrs: fnToIsoDuration(oOp.hours),
-              freeHrs: fnToIsoDuration(fFreeHoursVal),
+              plannedHrs: formatter.toIsoDuration(oOp.hours),
+              freeHrs: formatter.toIsoDuration(fFreeHoursVal),
               shiftDate: sShiftDate,
               targetQty: String(oOp.targetQty),
               sessionId: oSession.sessionId,
@@ -1826,6 +1850,7 @@ sap.ui.define(
             oModel.setProperty(sOpPath + "/isNew", false);
             oModel.setProperty(sOpPath + "/isModified", false);
             oModel.setProperty(sOpPath + "/originalHours", oOp.hours);
+            oModel.setProperty(sOpPath + "/originalTargetQty", oOp.targetQty);
             this._updateDeptSummary(sDeptPath);
             sap.m.MessageToast.show(oOp.name + " saved successfully.");
             var sShiftIdReload = oModel.getProperty("/summary/shiftId");
@@ -1864,21 +1889,6 @@ sap.ui.define(
         const sAppliedDate = oModel.getProperty("/appliedDate");
         const sShiftDate = sAppliedDate + "T00:00:00";
 
-        const fnToIsoDuration = function (fDecimalHours) {
-          var fVal = parseFloat(fDecimalHours) || 0;
-          var iH = Math.floor(fVal);
-          var iM = Math.floor((fVal - iH) * 60);
-          var iS = Math.round(((fVal - iH) * 60 - iM) * 60);
-          return (
-            "PT" +
-            String(iH).padStart(2, "0") +
-            "H" +
-            String(iM).padStart(2, "0") +
-            "M" +
-            String(iS).padStart(2, "0") +
-            "S"
-          );
-        };
 
         const aAvail = oModel.getProperty("/availableOperators") || [];
         const aItems = [];
@@ -1913,8 +1923,8 @@ sap.ui.define(
               status: "",
               employeeId: oOp.id,
               houseId: sHouseId,
-              plannedHrs: fnToIsoDuration(fHours),
-              freeHrs: fnToIsoDuration(fFree),
+              plannedHrs: formatter.toIsoDuration(fHours),
+              freeHrs: formatter.toIsoDuration(fFree),
               targetQty: String(oOp.targetQty),
               unit: oDept.unit,
             });
@@ -1925,6 +1935,24 @@ sap.ui.define(
           MessageBox.error(
             "Please enter assigned hours for:\n" + aMissing.join("\n"),
             { title: "Assigned Hours Missing" },
+          );
+          return;
+        }
+        const oSaveDept = oModel.getProperty(sDeptPath);
+        const fSavePending =
+          (parseFloat(oSaveDept.quantity) || 0) -
+          (parseFloat(oSaveDept.yieldQty) || 0);
+        const fSaveTotal = (oSaveDept.operators || []).reduce(function (f, op) {
+          return f + (parseFloat(op.targetQty) || 0);
+        }, 0);
+        if (fSaveTotal > fSavePending) {
+          MessageBox.error(
+            "Total target qty of all operators (" +
+              fSaveTotal +
+              ") can't exceed the order's pending qty (" +
+              fSavePending +
+              ").",
+            { title: "Target Qty Exceeded" },
           );
           return;
         }
@@ -1993,19 +2021,9 @@ sap.ui.define(
 
       // ── API Calls ───────────────────────────────────────────────────
 
-      // Converts an ISO-8601 duration ("PT00H00M00S") to "HH:MM:SS".
-      // Returns the original value unchanged if it doesn't match.
+      // Converts an ISO-8601 duration ("PT00H00M15S") to "0H 00M 15S".
       _formatIsoDuration: function (sVal) {
-        if (!sVal) return sVal;
-        var oMatch = sVal.toString().match(/^PT(\d+)H(\d+)M(\d+)S$/);
-        if (!oMatch) return sVal;
-        return (
-          oMatch[1].padStart(2, "0") +
-          ":" +
-          oMatch[2].padStart(2, "0") +
-          ":" +
-          oMatch[3].padStart(2, "0")
-        );
+        return formatter.isoDuration(sVal);
       },
 
       _loadProductionOrder: function (sOrderId, fnCallback) {
@@ -2295,10 +2313,7 @@ sap.ui.define(
               "operatorListModel",
             );
             var fnParseDuration = function (s) {
-              if (!s) return "0:00";
-              var h = parseInt((s.match(/PT(\d+)H/) || [])[1] || 0);
-              var m = parseInt((s.match(/(\d+)M/) || [])[1] || 0);
-              return h + "h " + String(m).padStart(2, "0") + "m";
+              return formatter.isoDuration(s || "PT0H0M0S");
             };
             var fnParseToDecimal = function (s) {
               if (!s) return 0;

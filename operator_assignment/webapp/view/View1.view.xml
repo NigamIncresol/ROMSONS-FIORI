@@ -5,7 +5,7 @@
     xmlns:core="sap.ui.core"
     xmlns:tnt="sap.tnt"
     xmlns:f="sap.f"
-    core:require="{formatter: 'operatorassignment/model/formatter'}"
+    core:require="{formatter: 'operatorassignment/model/formatter', hoursType: 'operatorassignment/model/HoursType'}"
 >
     <f:DynamicPage
         id="dynamicPage"
@@ -524,7 +524,7 @@
                                     />
                                     <ObjectStatus
                                         text="{parts: [{path: 'viewModel>operTargetQty'}, {path: 'viewModel>operTargetUnit'}], formatter: 'formatter.qtyWithUnit'}"
-                                        title="{= ${viewModel>isMachineSpecific} ? 'Target Qty (Per Shift)' : 'Target Qty (Per Operator)' }"
+                                        title="{= ${viewModel>isMachineSpecific} || ${viewModel>isLaborSpecific} ? 'Target Qty (Per Shift)' : 'Target Qty (Per Operator)' }"
                                         state="Warning"
                                         class="sapUiSmallMarginBegin oaTextNormal"
                                     />
@@ -643,7 +643,7 @@
                                                     </layoutData>
                                                     <Label text="Total Hrs" />
                                                     <ObjectNumber
-                                                        number="{viewModel>totalHours}"
+                                                        number="{path: 'viewModel>totalHours', formatter: 'formatter.hoursHMS'}"
                                                     />
                                                 </VBox>
                                             </HBox>
@@ -734,26 +734,27 @@
                                                         inverted="true"
                                                     />
                                                     <Input
-                                                        value="{viewModel>operHrs}"
+                                                        value="{path: 'viewModel>operHrs', type: 'hoursType'}"
                                                         editable="false"
                                                         width="100%"
                                                         textAlign="Center"
                                                         class="oaReadonlyInput"
                                                     />
                                                     <Input
-                                                        value="{viewModel>hours}"
+                                                        value="{path: 'viewModel>hours', type: 'hoursType'}"
                                                         change=".onHoursChange"
-                                                        editable="{= !${viewModel>/isPastDate} }"
+                                                        editable="{= !${viewModel>/isPastDate} &amp;&amp; !${viewModel>isTargetDriven} }"
+                                                        class="{= ${viewModel>isTargetDriven} ? 'oaReadonlyInput' : '' }"
                                                         width="100%"
                                                         textAlign="Center"
                                                     />
                                                     <Input
                                                         value="{viewModel>targetQty}"
                                                         change=".onTargetChange"
-                                                        editable="{= ${viewModel>isMachineSpecific} &amp;&amp; !${viewModel>/isPastDate} }"
+                                                        editable="{= (${viewModel>isMachineSpecific} || ${viewModel>isTargetDriven}) &amp;&amp; !${viewModel>/isPastDate} }"
                                                         width="100%"
                                                         textAlign="Center"
-                                                        class="{= ${viewModel>isMachineSpecific} ? '' : 'oaReadonlyInput' }"
+                                                        class="{= (${viewModel>isMachineSpecific} || ${viewModel>isTargetDriven}) ? '' : 'oaReadonlyInput' }"
                                                     />
                                                     <!-- <Input
                                                         value="{viewModel>freeHours}"

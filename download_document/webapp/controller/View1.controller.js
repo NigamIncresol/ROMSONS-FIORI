@@ -737,6 +737,12 @@ sap.ui.define(
               var pdfUrl = URL.createObjectURL(pdfBlob);
               oModel.setProperty("/pdfUrl", pdfUrl);
               oModel.setProperty("/resultVisible", true);
+              if (that._isMobile()) {
+                // core:HTML re-renders asynchronously; wait for the host div
+                setTimeout(function () {
+                  that._renderPdfPages(aBytes.slice());
+                }, 300);
+              }
             } else {
               var sMsg =
                 (oResp &&
@@ -752,6 +758,27 @@ sap.ui.define(
         });
       },
 
+      onDownloadDocument: function () {
+        var oModel = this.getView().getModel("appModel");
+        var sPdfUrl = oModel.getProperty("/pdfUrl");
+        if (!sPdfUrl) {
+          return;
+        }
+        var sName =
+          (oModel.getProperty("/docType") +
+            "_" +
+            (oModel.getProperty("/appliedSummary") || ""))
+            .replace(/[^A-Za-z0-9]+/g, "_")
+            .replace(/^_+|_+$/g, "") + ".pdf";
+
+        var oLink = document.createElement("a");
+        oLink.href = sPdfUrl;
+        oLink.download = sName;
+        document.body.appendChild(oLink);
+        oLink.click();
+        document.body.removeChild(oLink);
+      },
+
       onOpenDocument: function () {
         var sPdfUrl = this.getView()
           .getModel("appModel")
@@ -764,9 +791,64 @@ sap.ui.define(
       // ─────────────────────────────────────────────────────────────
       // FORMATTERS
       // ─────────────────────────────────────────────────────────────
+      // Mobile browsers (Android/iOS Chrome) cannot show a PDF inside an
+      // iframe, so there the pages are drawn onto canvases with pdf.js.
+      _isMobile: function () {
+        return !sap.ui.Device.system.desktop || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      },
+
+      _renderPdfPages: function (aBytes) {
+        var oHost = document.getElementById("pdfCanvasHost");
+        if (!oHost || typeof pdfjsLib === "undefined") {
+          return;
+        }
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        oHost.innerHTML = "";
+
+        pdfjsLib
+          .getDocument({ data: aBytes })
+          .promise.then(function (oPdf) {
+            var iWidth = oHost.clientWidth - 2;
+            var fnPage = function (iNum) {
+              if (iNum > oPdf.numPages) {
+                return;
+              }
+              oPdf.getPage(iNum).then(function (oPage) {
+                var oBase = oPage.getViewport({ scale: 1 });
+                var fRatio = window.devicePixelRatio || 1;
+                var fScale = (iWidth / oBase.width) * fRatio;
+                var oViewport = oPage.getViewport({ scale: fScale });
+                var oCanvas = document.createElement("canvas");
+                oCanvas.width = oViewport.width;
+                oCanvas.height = oViewport.height;
+                oCanvas.style.width = "100%";
+                oCanvas.style.display = "block";
+                oCanvas.style.marginBottom = "8px";
+                oHost.appendChild(oCanvas);
+                oPage
+                  .render({
+                    canvasContext: oCanvas.getContext("2d"),
+                    viewport: oViewport,
+                  })
+                  .promise.then(function () {
+                    fnPage(iNum + 1);
+                  });
+              });
+            };
+            fnPage(1);
+          })
+          .catch(function () {
+            MessageToast.show("Unable to display the PDF.");
+          });
+      },
+
       formatPdfIframe: function (sPdfUrl) {
         if (!sPdfUrl) {
           return "";
+        }
+        if (this._isMobile()) {
+          return "<div id='pdfCanvasHost' class='jobCardPdfViewer jobCardPdfCanvasHost'></div>";
         }
         return (
           "<iframe class='jobCardPdfViewer' src='" +

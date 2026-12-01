@@ -160,7 +160,6 @@ sap.ui.define(
               function () {
                 this._applyFilters();
                 this._collapseAllPanels();
-                this._expandFirstPanel();
                 this.byId("ordersListVBox").setBusy(false);
                 var oBar = this.byId("titleRefreshBar");
                 if (oBar) {
@@ -252,16 +251,7 @@ sap.ui.define(
                     oParsed["Order No"];
                   // searchField removed
                   that._applyFilters();
-                  setTimeout(function () {
-                    var aPanels = that
-                      .getView()
-                      .findAggregatedObjects(true, function (o) {
-                        return o.isA("sap.m.Panel");
-                      });
-                    if (aPanels.length > 0) {
-                      aPanels[0].setExpanded(true);
-                    }
-                  }, 0);
+                  that._collapseAllPanels();
                   MessageToast.show("Scanned: " + sOrderNo, {
                     duration: 2000,
                   });
@@ -349,7 +339,6 @@ sap.ui.define(
           function () {
             this._applyFilters();
             this._collapseAllPanels();
-            this._expandFirstPanel();
             this.byId("filterBar").setBusy(false);
           }.bind(this),
           0,
@@ -398,7 +387,6 @@ sap.ui.define(
           function () {
             this._applyFilters();
             this._collapseAllPanels();
-            this._expandFirstPanel();
             this.byId("filterBar").setBusy(false);
             this.byId("ordersListVBox").setBusy(false);
           }.bind(this),
@@ -712,7 +700,12 @@ sap.ui.define(
         });
 
         var oDialog = new sap.m.Dialog({
-          title: oInput.getParent().getItems()[0].getText(),
+          title: (function () {
+            var oParent = oInput.getParent();
+            var oLabelContainer = oParent.isA("sap.m.HBox") ? oParent.getParent() : oParent;
+            var oFirst = oLabelContainer.getItems ? oLabelContainer.getItems()[0] : null;
+            return oFirst && oFirst.getText ? oFirst.getText() : sInputId;
+          }()),
           contentWidth: "400px",
           contentHeight: "60vh",
           subHeader: new sap.m.Bar({
@@ -738,17 +731,18 @@ sap.ui.define(
                 var sText = oMatch ? oMatch.tokenText : sKey;
                 oInput.addToken(new Token({ key: sKey, text: sText }));
               });
-              oInput._f4Open = false;
               oDialog.destroy();
             },
           }),
           endButton: new Button({
             text: "Cancel",
             press: function () {
-              oInput._f4Open = false;
               oDialog.destroy();
             },
           }),
+          afterClose: function () {
+            oInput._f4Open = false;
+          },
         });
 
         oDialog.setModel(oVHModel, "vh");
