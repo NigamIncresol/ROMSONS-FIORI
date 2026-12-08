@@ -80,12 +80,23 @@
           "target": [
             "TargetView1"
           ]
+        },
+        {
+          "name": "RouteJobCardLog",
+          "pattern": "log",
+          "target": [
+            "TargetJobCardLog"
+          ]
         }
       ],
       "targets": {
         "TargetView1": {
           "id": "View1",
           "name": "View1"
+        },
+        "TargetJobCardLog": {
+          "id": "JobCardLog",
+          "name": "JobCardLog"
         }
       }
     },

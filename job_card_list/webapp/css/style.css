@@ -40,6 +40,42 @@
     overflow: hidden;
 }
 
+/* ── Job card table smaller font ── */
+.materialTable .sapMText,
+.materialTable .sapMObjectStatusText,
+.materialTable .sapMListTblHeaderCell .sapMText,
+.materialTable .sapMBtnContent {
+    font-size: 0.75rem !important;
+}
+
+.materialTable .boldStatus .sapMObjectStatusText {
+    font-size: 0.8125rem !important;
+}
+
+/* ── Job card log: smaller font, muted secondary lines ── */
+.materialTable.logTable .sapMText,
+.materialTable.logTable .sapMObjectStatusText,
+.materialTable.logTable .sapMListTblHeaderCell .sapMText,
+.materialTable.logTable .sapMBtnContent {
+    font-size: 0.6875rem !important;
+}
+
+.materialTable.logTable .sapMText.logSubText {
+    font-size: 0.625rem !important;
+    color: #6a6d70;
+}
+
+.materialTable.logTable .sapMListTblHeaderCell .sapMText {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+/* ── Bold job card number ── */
+.materialTable .sapMText.jobCardNoText {
+    font-weight: 900 !important;
+}
+
 /* ── Job card table cell borders ── */
 .materialTable .sapMListTblRow > td,
 .materialTable .sapMListTblHeader > th {

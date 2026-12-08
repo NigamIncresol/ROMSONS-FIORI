@@ -5,7 +5,7 @@
     xmlns:core="sap.ui.core"
     xmlns:tnt="sap.tnt"
     xmlns:f="sap.f"
-    core:require="{formatter: 'operatorassignment/model/formatter', hoursType: 'operatorassignment/model/HoursType'}"
+    core:require="{formatter: 'operatorassignment/model/formatter', hoursType: 'operatorassignment/model/HoursType', hoursMaskType: 'operatorassignment/model/HoursMaskType'}"
 >
     <f:DynamicPage
         id="dynamicPage"
@@ -505,7 +505,7 @@
                     <items>
                         <Panel
                             expandable="true"
-                            expanded="{= ${viewModel>/depts}.indexOf(${viewModel>}) === 0 }"
+                            expanded="false"
                             class="sapUiSmallMarginBottom"
                         >
                             <headerToolbar>
@@ -740,8 +740,11 @@
                                                         textAlign="Center"
                                                         class="oaReadonlyInput"
                                                     />
-                                                    <Input
-                                                        value="{path: 'viewModel>hours', type: 'hoursType'}"
+                                                    <MaskInput
+                                                        mask="99H 99M 99S"
+                                                        placeholderSymbol="_"
+                                                        value="{path: 'viewModel>hours', type: 'hoursMaskType'}"
+                                                        placeholder="00H 00M 00S"
                                                         change=".onHoursChange"
                                                         editable="{= !${viewModel>/isPastDate} &amp;&amp; !${viewModel>isTargetDriven} }"
                                                         class="{= ${viewModel>isTargetDriven} ? 'oaReadonlyInput' : '' }"

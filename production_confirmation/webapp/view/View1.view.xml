@@ -227,7 +227,7 @@
                 <Panel
                     expandable="true"
                     expanded="false"
-                    class="pcPanel sapUiSmallMarginBottom"
+                    class="pcPanel pcPanelWarm sapUiSmallMarginBottom"
                     visible="{viewModel>/orderLoaded}"
                 >
                     <headerToolbar>
@@ -292,7 +292,7 @@
                 <Panel
                     expandable="true"
                     expanded="false"
-                    class="pcPanel sapUiSmallMarginBottom"
+                    class="pcPanel pcPanelWarm sapUiSmallMarginBottom"
                     visible="{= ${productionOrderModel>/IsMouldOrder} === 'X' }"
                 >
                     <headerToolbar>
@@ -354,7 +354,7 @@
                 <Panel
                     expandable="true"
                     expanded="false"
-                    class="pcPanel sapUiSmallMarginBottom"
+                    class="pcPanel pcPanelWarm sapUiSmallMarginBottom"
                     visible="{viewModel>/operationDetailLoaded}"
                 >
                     <headerToolbar>
@@ -461,7 +461,7 @@
                 <!-- ── SUBMIT ORDER CONFIRMATION (npToAssignment) ──── -->
                 <Panel
                     expandable="true"
-                    expanded="true"
+                    expanded="false"
                     class="pcPanel sapUiSmallMarginBottom"
                     visible="{viewModel>/operationDetailLoaded}"
                 >
@@ -616,18 +616,6 @@
                                             <Text text="{= 'Total: ' + ${viewModel>/confirmationTotals/yieldQty} }" class="pcMatDesc" />
                                         </footer>
                                     </Column>
-                                    <Column hAlign="Center">
-                                        <Text text="Rework Qty" />
-                                        <footer>
-                                            <Text text="{= 'Total: ' + ${viewModel>/confirmationTotals/reworkQty} }" class="pcMatDesc" />
-                                        </footer>
-                                    </Column>
-                                    <Column hAlign="Center">
-                                        <Text text="Scrap Qty" />
-                                        <footer>
-                                            <Text text="{= 'Total: ' + ${viewModel>/confirmationTotals/scrapQty} }" class="pcMatDesc" />
-                                        </footer>
-                                    </Column>
                                     <Column hAlign="Center"><Text text="Unit" /></Column>
                                     <Column hAlign="Center"><Text text="Actions" /></Column>
                                 </columns>
@@ -655,16 +643,6 @@
                                                 value="{confirmationTableModel>yieldQty}"
                                                 textAlign="Center"
                                                 change=".onOperatorYieldChange"
-                                            />
-                                            <Input
-                                                value="{confirmationTableModel>reworkQty}"
-                                                textAlign="Center"
-                                                enabled="false"
-                                            />
-                                            <Input
-                                                value="{confirmationTableModel>scrapQty}"
-                                                textAlign="Center"
-                                                enabled="false"
                                             />
                                             <Input
                                                 value="{confirmationTableModel>unit}"
@@ -703,6 +681,228 @@
                                     press=".onSubmitOrderConfirmation"
                                 />
                             </HBox>
+                        </VBox>
+                    </content>
+                </Panel>
+
+                <!-- ── SUBMIT REWORK ──── -->
+                <Panel
+                    expandable="true"
+                    expanded="false"
+                    class="pcPanel sapUiSmallMarginBottom"
+                    visible="{viewModel>/operationDetailLoaded}"
+                >
+                    <headerToolbar>
+                        <Toolbar class="pcPanelHeader">
+                            <Title text="Submit Rework" level="H5" />
+                        </Toolbar>
+                    </headerToolbar>
+                    <content>
+                        <VBox class="pcPanelContent">
+                            <MessageStrip
+                                text="No rework pool entry found for this order, operation and shift."
+                                type="Warning"
+                                showIcon="true"
+                                visible="{= !${reworkPoolModel>/header/Prueflos} }"
+                                class="sapUiSmallMarginBottom"
+                            />
+                            <form:SimpleForm
+                                editable="true"
+                                layout="ResponsiveGridLayout"
+                                labelSpanXL="4"
+                                labelSpanL="4"
+                                labelSpanM="4"
+                                labelSpanS="12"
+                                columnsXL="2"
+                                columnsL="2"
+                                columnsM="1"
+                                singleContainerFullSize="false"
+                                class="sapUiSmallMarginBottom"
+                            >
+                                <form:content>
+                                    <Label text="Inspection Lot" />
+                                    <Input value="{reworkPoolModel>/header/Prueflos}" editable="false" />
+
+                                    <Label text="Defect Points" />
+                                    <Input value="{reworkPoolModel>/header/PointCnt}" editable="false" />
+
+                                    <Label text="Done Qty" />
+                                    <Input value="{= ${reworkPoolModel>/header/Prueflos} ? ${reworkPoolModel>/header/DoneQty} + ' ' + ${reworkPoolModel>/header/Meins} : '' }" editable="false" />
+
+                                    <Label text="Open Qty" />
+                                    <Input value="{= ${reworkPoolModel>/header/Prueflos} ? ${reworkPoolModel>/header/OpenQty} + ' ' + ${reworkPoolModel>/header/Meins} : '' }" editable="false" />
+
+                                    <Label text="Exec Start Date" />
+                                    <DatePicker
+                                        value="{reworkHeaderModel>/execStrtDt}"
+                                        valueFormat="yyyy-MM-dd"
+                                        displayFormat="dd MMM yyyy"
+                                    />
+
+                                    <Label text="Exec Start Time" />
+                                    <TimePicker
+                                        value="{reworkHeaderModel>/execStrtTm}"
+                                        valueFormat="HH:mm:ss"
+                                        displayFormat="HH:mm:ss"
+                                    />
+
+                                    <Label text="Exec End Date" />
+                                    <DatePicker
+                                        value="{reworkHeaderModel>/execEndDt}"
+                                        valueFormat="yyyy-MM-dd"
+                                        displayFormat="dd MMM yyyy"
+                                    />
+
+                                    <Label text="Exec End Time" />
+                                    <TimePicker
+                                        value="{reworkHeaderModel>/execEndTm}"
+                                        valueFormat="HH:mm:ss"
+                                        displayFormat="HH:mm:ss"
+                                    />
+                                </form:content>
+                            </form:SimpleForm>
+
+                            <Table
+                                items="{reworkOperatorModel>/results}"
+                                noDataText="Add operators for assigning rework."
+                                class="pcOperatorTable"
+                                alternateRowColors="true"
+                            >
+                                <headerToolbar>
+                                    <OverflowToolbar>
+                                        <Title text="Assigned Operators" level="H5" class="pcAssignedOperatorsHeading" />
+                                        <ToolbarSpacer />
+                                        <Input
+                                            value="{viewModel>/selectedReworkOperatorLabel}"
+                                            placeholder="Select an operator to add"
+                                            showValueHelp="true"
+                                            valueHelpRequest=".onOpenReworkOperatorValueHelp"
+                                            width="260px"
+                                        />
+                                    </OverflowToolbar>
+                                </headerToolbar>
+                                <columns>
+                                    <Column><Text text="Operator ID" /></Column>
+                                    <Column hAlign="Center"><Text text="House ID" /></Column>
+                                    <Column hAlign="Center" width="10rem">
+                                        <Text text="Rework Qty" />
+                                        <footer>
+                                            <Text text="{= 'Total: ' + ${reworkOperatorModel>/total} }" class="pcMatDesc" />
+                                        </footer>
+                                    </Column>
+                                    <Column hAlign="Center"><Text text="Unit" /></Column>
+                                    <Column hAlign="Center" width="12rem"><Text text="Actions" /></Column>
+                                </columns>
+                                <items>
+                                    <ColumnListItem>
+                                        <cells>
+                                            <ObjectStatus
+                                                text="{reworkOperatorModel>employeeId}"
+                                                icon="sap-icon://employee"
+                                                state="Success"
+                                                inverted="true"
+                                            />
+                                            <Text text="{reworkOperatorModel>houseId}" />
+                                            <Input
+                                                value="{reworkOperatorModel>reworkQty}"
+                                                textAlign="Center"
+                                                placeholder="0"
+                                                change=".onReworkQtyChange"
+                                            />
+                                            <Text text="{reworkPoolModel>/header/Meins}" />
+                                            <HBox justifyContent="Center">
+                                                <Button
+                                                    text="Submit"
+                                                    icon="sap-icon://accept"
+                                                    type="Success"
+                                                    press=".onSubmitRework"
+                                                    class="sapUiTinyMarginEnd"
+                                                />
+                                                <Button
+                                                    icon="sap-icon://delete"
+                                                    type="Negative"
+                                                    tooltip="Remove operator"
+                                                    press=".onRemoveReworkOperator"
+                                                />
+                                            </HBox>
+                                        </cells>
+                                    </ColumnListItem>
+                                </items>
+                            </Table>
+                        </VBox>
+                    </content>
+                </Panel>
+
+                <!-- ── SAVED REWORK ──── -->
+                <Panel
+                    expandable="true"
+                    expanded="false"
+                    class="pcPanel sapUiSmallMarginBottom"
+                    visible="{viewModel>/operationDetailLoaded}"
+                >
+                    <headerToolbar>
+                        <Toolbar class="pcPanelHeader">
+                            <Title text="Saved Rework" level="H5" />
+                            <ToolbarSpacer />
+                            <ObjectStatus
+                                text="{= ${savedReworkModel>/results}.length + ' entries' }"
+                                state="Information"
+                                inverted="true"
+                            />
+                        </Toolbar>
+                    </headerToolbar>
+                    <content>
+                        <VBox class="pcPanelContent">
+                            <Table
+                                items="{savedReworkModel>/results}"
+                                noDataText="No rework saved yet."
+                                class="pcOperatorTable"
+                                alternateRowColors="true"
+                            >
+                                <columns>
+                                    <Column><Text text="Operator" /></Column>
+                                    <Column hAlign="Center"><Text text="House ID" /></Column>
+                                    <Column hAlign="Center"><Text text="Inspection Lot" /></Column>
+                                    <Column hAlign="Center"><Text text="Rework Qty" /></Column>
+                                    <Column hAlign="Center"><Text text="Start" /></Column>
+                                    <Column hAlign="Center"><Text text="End" /></Column>
+                                    <Column hAlign="Center"><Text text="Duration (min)" /></Column>
+                                    <Column><Text text="Supervisor" /></Column>
+                                    <Column hAlign="Center"><Text text="Saved On" /></Column>
+                                    <Column hAlign="Center" width="5rem"><Text text="Actions" /></Column>
+                                </columns>
+                                <items>
+                                    <ColumnListItem>
+                                        <cells>
+                                            <VBox>
+                                                <Text text="{savedReworkModel>OperEmpid}" class="pcMatDesc" />
+                                                <Text text="{savedReworkModel>OperName}" />
+                                            </VBox>
+                                            <Text text="{savedReworkModel>HouseId}" />
+                                            <Text text="{savedReworkModel>Prueflos}" />
+                                            <ObjectNumber
+                                                number="{savedReworkModel>RwkQty}"
+                                                unit="{savedReworkModel>Meins}"
+                                                state="Success"
+                                            />
+                                            <Text text="{savedReworkModel>startFmt}" />
+                                            <Text text="{savedReworkModel>endFmt}" />
+                                            <Text text="{savedReworkModel>DurationMin}" />
+                                            <VBox>
+                                                <Text text="{savedReworkModel>SupvEmpid}" />
+                                                <Text text="{savedReworkModel>SupvName}" />
+                                            </VBox>
+                                            <Text text="{savedReworkModel>createdFmt}" />
+                                            <Button
+                                                icon="sap-icon://delete"
+                                                type="Negative"
+                                                tooltip="Delete saved rework"
+                                                press=".onDeleteSavedRework"
+                                            />
+                                        </cells>
+                                    </ColumnListItem>
+                                </items>
+                            </Table>
                         </VBox>
                     </content>
                 </Panel>

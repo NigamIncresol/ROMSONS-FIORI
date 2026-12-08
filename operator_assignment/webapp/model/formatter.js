@@ -62,6 +62,29 @@ sap.ui.define([], function () {
     );
   }
 
+  // Decimal hours -> fixed-width text for the "99H 99M 99S" input mask ("06H 30M 15S")
+  function hoursMask(vValue) {
+    if (vValue === null || vValue === undefined || vValue === "") {
+      return "";
+    }
+    var fValue = parseFloat(vValue);
+    if (isNaN(fValue)) {
+      return "";
+    }
+    var iTotalSec = Math.min(Math.round(fValue * 3600), 99 * 3600 + 3599);
+    var pad = function (n) {
+      return String(n).padStart(2, "0");
+    };
+    return (
+      pad(Math.floor(iTotalSec / 3600)) +
+      "H " +
+      pad(Math.floor((iTotalSec % 3600) / 60)) +
+      "M " +
+      pad(iTotalSec % 60) +
+      "S"
+    );
+  }
+
   // Decimal hours -> ISO-8601 duration with seconds ("PT06H30M15S")
   function toIsoDuration(vHours) {
     var iTotalSec = Math.round((parseFloat(vHours) || 0) * 3600);
@@ -84,8 +107,13 @@ sap.ui.define([], function () {
     var s = (sInput === null || sInput === undefined ? "" : String(sInput))
       .trim()
       .toUpperCase();
-    if (s === "") {
-      return "";
+    if (s === "" || !/\d/.test(s.replace(/[HMS]/g, ""))) {
+      if (/^[_HMS\s]*$/.test(s)) {
+        return "";
+      }
+    }
+    if (s.indexOf("_") > -1) {
+      return null;
     }
     var m =
       s.match(/^(\d+)\s*H(?:\s*(\d+)\s*M)?(?:\s*(\d+)\s*S)?$/) ||
@@ -111,6 +139,7 @@ sap.ui.define([], function () {
     qty: qty,
     hoursHMS: hoursHMS,
     toIsoDuration: toIsoDuration,
+    hoursMask: hoursMask,
     isoToHours: isoToHours,
     isoDuration: isoDuration,
     parseHours: parseHours,

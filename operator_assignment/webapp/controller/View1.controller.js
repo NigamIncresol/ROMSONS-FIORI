@@ -749,7 +749,7 @@ sap.ui.define(
               ".",
           );
           var fPrevHours = bIsNewOp ? 0 : fSavedHours;
-          oInput.setValue(fPrevHours || "");
+          oInput.setValue(formatter.hoursMask(fPrevHours));
           oModel.setProperty(sOpPath + "/hours", fPrevHours || "");
           return;
         }
@@ -810,7 +810,7 @@ sap.ui.define(
               { title: "Target Qty Exceeded" },
             );
             var fRevertHours = bIsNewOp ? "" : fSavedHours || "";
-            oInput.setValue(fRevertHours);
+            oInput.setValue(formatter.hoursMask(fRevertHours));
             oModel.setProperty(sOpPath + "/hours", fRevertHours);
             oModel.setProperty(
               sOpPath + "/freeHours",
@@ -863,7 +863,7 @@ sap.ui.define(
           oModel.setProperty(sOpPath + "/freeHours", fAvlHoursMax - fResetNum);
           oModel.setProperty(sOpPath + "/targetQty", fResetTarget);
           oModel.setProperty(sOpPath + "/isModified", false);
-          oInput.setValue(fReset === "" ? "" : String(fReset));
+          oInput.setValue(formatter.hoursMask(fReset));
           this._refreshAll(sDeptPath);
           oDialog.close();
         }.bind(this);
@@ -1570,6 +1570,11 @@ sap.ui.define(
             ),
             new sap.ui.model.Filter(
               "designation",
+              sap.ui.model.FilterOperator.Contains,
+              sValue,
+            ),
+            new sap.ui.model.Filter(
+              "department",
               sap.ui.model.FilterOperator.Contains,
               sValue,
             ),
@@ -2327,6 +2332,7 @@ sap.ui.define(
                 id: o.employeeId,
                 name: o.employeeName,
                 designation: o.roleDesc,
+                department: o.Department || "",
                 freeHours: fnParseDuration(o.freeHours),
                 freeHoursVal: fVal,
                 totalShiftHours: fnParseDuration(o.totalShiftHours),

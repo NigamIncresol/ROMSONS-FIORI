@@ -1,0 +1,342 @@
+<mvc:View
+    controllerName="jobcardlist.controller.JobCardLog"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:core="sap.ui.core"
+>
+    <f:DynamicPage
+        id="logPage"
+        fitContent="true"
+        busyIndicatorDelay="0"
+    >
+        <!-- ══════════════════════════════════════════
+             TITLE
+        ══════════════════════════════════════════ -->
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <HBox alignItems="Center">
+                        <Button
+                            icon="sap-icon://nav-back"
+                            type="Transparent"
+                            tooltip="Back to Job Card List"
+                            press="onNavBack"
+                            class="sapUiSmallMarginEnd"
+                        />
+                        <Title text="Job Card Log" />
+                    </HBox>
+                </f:heading>
+            </f:DynamicPageTitle>
+        </f:title>
+
+        <!-- ══════════════════════════════════════════
+             FILTER BAR
+        ══════════════════════════════════════════ -->
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <VBox>
+                <!-- Row 1: scan field, global search, camera scan -->
+                <HBox
+                    alignItems="Center"
+                    wrap="Wrap"
+                    class="sapUiSmallMarginBottom"
+                >
+                    <Input
+                        id="scanInput"
+                        placeholder="Scan job card QR here"
+                        width="16rem"
+                        class="sapUiSmallMarginEnd"
+                        change="onScanInputChange"
+                    />
+                    <Button
+                        icon="sap-icon://qr-code"
+                        type="Emphasized"
+                        tooltip="Scan Job Card with camera"
+                        press="onScanJobCard"
+                        class="sapUiSmallMarginEnd"
+                    />
+                    <SearchField
+                        placeholder="Search job card, order, material, batch, house, operator…"
+                        width="28rem"
+                        liveChange="onSearchLog"
+                    />
+                </HBox>
+
+                <!-- Row 2: per-field filters -->
+                <HBox
+                    alignItems="End"
+                    wrap="Wrap"
+                    class="filterBar"
+                >
+                    <VBox class="filterField sapUiTinyMarginEnd">
+                        <Label text="Order" />
+                        <Input
+                            id="orderFilter"
+                            placeholder="e.g. 70000361"
+                            width="100%"
+                            showValueHelp="true"
+                            valueHelpRequest="onOrderValueHelp"
+                            submit="onApplyLogFilters"
+                        />
+                    </VBox>
+                    <VBox class="filterField sapUiTinyMarginEnd">
+                        <Label text="House ID" />
+                        <Input
+                            id="houseFilter"
+                            placeholder="e.g. 0004"
+                            width="100%"
+                            showValueHelp="true"
+                            valueHelpRequest="onHouseValueHelp"
+                            submit="onApplyLogFilters"
+                        />
+                    </VBox>
+                    <VBox class="filterField sapUiTinyMarginEnd">
+                        <Label text="Shift" />
+                        <Input
+                            id="shiftFilter"
+                            placeholder="e.g. A"
+                            width="100%"
+                            showValueHelp="true"
+                            valueHelpRequest="onShiftValueHelp"
+                            submit="onApplyLogFilters"
+                        />
+                    </VBox>
+                    <VBox class="filterField sapUiTinyMarginEnd">
+                        <Label text="Shift Date" />
+                        <Input
+                            id="dateFilter"
+                            placeholder="dd.MM.yyyy"
+                            width="100%"
+                            showValueHelp="true"
+                            valueHelpRequest="onShiftDateValueHelp"
+                            submit="onApplyLogFilters"
+                        />
+                    </VBox>
+                    <VBox class="filterField sapUiTinyMarginEnd">
+                        <Label text="Status" />
+                        <Input
+                            id="statusFilter"
+                            placeholder="e.g. ACTIVE"
+                            width="100%"
+                            showValueHelp="true"
+                            valueHelpRequest="onStatusValueHelp"
+                            submit="onApplyLogFilters"
+                        />
+                    </VBox>
+                    <VBox class="filterActionField sapUiTinyMarginEnd">
+                        <Label text=" " />
+                        <Button
+                            text="Apply Filters"
+                            type="Emphasized"
+                            width="7rem"
+                            press="onApplyLogFilters"
+                        />
+                    </VBox>
+                    <VBox class="filterActionField">
+                        <Label text=" " />
+                        <Button
+                            text="Clear Filters"
+                            type="Transparent"
+                            width="7rem"
+                            press="onClearLogFilters"
+                        />
+                    </VBox>
+                </HBox>
+                </VBox>
+            </f:DynamicPageHeader>
+        </f:header>
+
+        <!-- ══════════════════════════════════════════
+             CONTENT
+        ══════════════════════════════════════════ -->
+        <f:content>
+            <VBox
+                class="sapUiSmallMarginBegin sapUiSmallMarginEnd sapUiSmallMarginTop sapUiSmallMarginBottom"
+            >
+                <!-- One row per job card version -->
+                <Table
+                    id="logTable"
+                    visible="{= ${logModel>/logs/length} > 0 }"
+                    items="{logModel>/logs}"
+                    alternateRowColors="true"
+                    sticky="ColumnHeaders"
+                    class="materialTable logTable"
+                >
+                    <headerToolbar>
+                        <OverflowToolbar>
+                            <Title
+                                text="{= 'Job Card Versions (' + ${logModel>/summary/total} + ')' }"
+                                level="H5"
+                            />
+                            <ToolbarSpacer />
+                            <ObjectStatus
+                                text="{= 'Active: ' + ${logModel>/summary/active} }"
+                                icon="sap-icon://sys-enter-2"
+                                state="Success"
+                                inverted="true"
+                                class="sapUiTinyMarginEnd"
+                            />
+                            <ObjectStatus
+                                text="{= 'Deleted: ' + ${logModel>/summary/deleted} }"
+                                icon="sap-icon://delete"
+                                state="Error"
+                                inverted="true"
+                            />
+                        </OverflowToolbar>
+                    </headerToolbar>
+                    <columns>
+                        <Column width="10%">
+                            <Text text="Job Card No" />
+                        </Column>
+                        <Column width="4%">
+                            <Text text="Ver" />
+                        </Column>
+                        <Column width="7%">
+                            <Text text="Order" />
+                        </Column>
+                        <Column width="12%">
+                            <Text text="Material" />
+                        </Column>
+                        <Column width="7%">
+                            <Text text="Batch" />
+                        </Column>
+                        <Column width="8%">
+                            <Text text="House" />
+                        </Column>
+                        <Column width="6%">
+                            <Text text="Shift / Date" />
+                        </Column>
+                        <Column
+                            width="5%"
+                            hAlign="Center"
+                        >
+                            <Text text="Status" />
+                        </Column>
+                        <Column
+                            width="6%"
+                            hAlign="Center"
+                        >
+                            <Text
+                                text="Latest"
+                                wrapping="false"
+                            />
+                        </Column>
+                        <Column width="9%">
+                            <Text text="Supervisor" />
+                        </Column>
+                        <Column width="9%">
+                            <Text text="Created By" />
+                        </Column>
+                        <Column width="8%">
+                            <Text text="Deleted By" />
+                        </Column>
+                        <Column width="4%">
+                            <Text text="Plan Hrs" />
+                        </Column>
+                        <Column
+                            width="5%"
+                            hAlign="Center"
+                        >
+                            <Text text="Operators" />
+                        </Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem
+                            highlight="{= ${logModel>status} === 'ACTIVE' ? 'Success' : 'Error'}"
+                        >
+                            <cells>
+                                <Text
+                                    text="{logModel>jobCardNo}"
+                                    class="jobCardNoText"
+                                />
+                                <Text text="{logModel>version}" />
+                                <Text text="{logModel>order}" />
+                                <VBox>
+                                    <Text text="{logModel>material}" />
+                                    <Text
+                                        text="{logModel>materialDesc}"
+                                        class="logSubText"
+                                    />
+                                </VBox>
+                                <Text text="{logModel>batch}" />
+                                <VBox>
+                                    <Text text="{logModel>houseId}" />
+                                    <Text
+                                        text="{logModel>houseDesc}"
+                                        class="logSubText"
+                                    />
+                                </VBox>
+                                <VBox>
+                                    <Text text="{logModel>shiftId}" />
+                                    <Text
+                                        text="{logModel>shiftDate}"
+                                        class="logSubText"
+                                    />
+                                </VBox>
+                                <ObjectStatus
+                                    tooltip="{logModel>statusText}"
+                                    icon="{= ${logModel>status} === 'ACTIVE' ? 'sap-icon://sys-enter-2' : 'sap-icon://delete'}"
+                                    state="{= ${logModel>status} === 'ACTIVE' ? 'Success' : 'Error'}"
+                                />
+                                <core:Icon
+                                    src="{= ${logModel>isLatest} === 'Yes' ? 'sap-icon://accept' : 'sap-icon://decline'}"
+                                    color="{= ${logModel>isLatest} === 'Yes' ? '#107e3e' : '#bb0000'}"
+                                    size="1.5rem"
+                                    tooltip="{= ${logModel>isLatest} === 'Yes' ? 'Latest version' : 'Not the latest version'}"
+                                />
+                                <Text text="{logModel>supervisor}" />
+                                <VBox>
+                                    <Text text="{logModel>createdBy}" />
+                                    <Text
+                                        text="{logModel>createdOn}"
+                                        class="logSubText"
+                                    />
+                                </VBox>
+                                <VBox>
+                                    <Text text="{logModel>deletedBy}" />
+                                    <Text
+                                        text="{logModel>deletedOn}"
+                                        class="logSubText"
+                                    />
+                                </VBox>
+                                <Text text="{logModel>planHrs}" />
+                                <HBox justifyContent="Center">
+                                    <Button
+                                        icon="sap-icon://group"
+                                        text="{logModel>operCnt}"
+                                        type="Neutral"
+                                        tooltip="View operators"
+                                        press="onViewOperators"
+                                    />
+                                </HBox>
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                </Table>
+
+                <!-- Empty state -->
+                <VBox
+                    visible="{= ${logModel>/logs/length} === 0 }"
+                    alignItems="Center"
+                    class="sapUiLargeMarginTop sapUiLargeMarginBottom"
+                >
+                    <core:Icon
+                        src="sap-icon://history"
+                        size="3rem"
+                        color="var(--sapNeutralColor)"
+                        class="sapUiSmallMarginBottom"
+                    />
+                    <Title
+                        text="No Log Entries"
+                        level="H4"
+                    />
+                    <Text
+                        text="There are no job card log entries to show."
+                        class="sapUiSmallMarginTop"
+                    />
+                </VBox>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

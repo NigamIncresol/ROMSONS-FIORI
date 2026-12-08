@@ -35,7 +35,12 @@
                         />
                         <Text
                             text="{viewModel>designation}"
+                            class="oaOpListDesig sapUiTinyMarginEnd"
+                        />
+                        <Text
+                            text="{= 'Dept: ' + ${viewModel>department} }"
                             class="oaOpListDesig"
+                            visible="{= !!${viewModel>department} }"
                         />
                     </HBox>
                     <Text

@@ -44,6 +44,12 @@
                         class="sapUiSmallMarginEnd"
                     />
                     <Button
+                        icon="sap-icon://history"
+                        text="Job Card Log"
+                        type="Emphasized"
+                        press="onOpenJobCardLog"
+                    />
+                    <Button
                         icon="sap-icon://log"
                         text="Logout"
                         type="Negative"
@@ -246,43 +252,56 @@
                     class="materialTable"
                 >
                     <columns>
-                        <Column width="12%">
+                        <Column width="16%">
+                            <Text text="Job Card No" />
+                        </Column>
+                        <Column width="9%">
                             <Text text="Order" />
                         </Column>
-                        <Column width="6%">
+                        <Column width="5%">
                             <Text text="House ID" />
                         </Column>
-                        <Column width="15%">
+                        <Column width="12%">
                             <Text text="House Description" />
                         </Column>
-                        <Column width="11%">
+                        <Column width="9%">
                             <Text text="Batch" />
                         </Column>
-                        <Column width="12%">
+                        <Column width="9%">
                             <Text text="Shift Date" />
                         </Column>
-                        <Column width="6%">
+                        <Column width="5%">
                             <Text text="Shift" />
                         </Column>
-                        <Column width="12%">
+                        <Column width="9%">
                             <Text text="Assigned Operators" />
                         </Column>
                         <Column
-                            width="13%"
+                            width="10%"
                             hAlign="Center"
                         >
                             <Text text="View Details" />
                         </Column>
                         <Column
-                            width="13%"
+                            width="10%"
                             hAlign="Center"
                         >
                             <Text text="Print Job Card" />
+                        </Column>
+                        <Column
+                            width="6%"
+                            hAlign="Center"
+                        >
+                            <Text text="Delete" />
                         </Column>
                     </columns>
                     <items>
                         <ColumnListItem>
                             <cells>
+                                <Text
+                                    text="{path: 'jobCardsModel>jobCardNo', formatter: '.formatOrNA'}"
+                                    class="jobCardNoText"
+                                />
                                 <ObjectStatus
                                     text="{path: 'jobCardsModel>order', formatter: '.formatIssueNumber'}"
                                     state="Indication05"
@@ -322,6 +341,14 @@
                                         text="Print Job Card"
                                         type="Success"
                                         press=".onPrintJobCard"
+                                    />
+                                </HBox>
+                                <HBox justifyContent="Center">
+                                    <Button
+                                        icon="sap-icon://delete"
+                                        tooltip="Delete"
+                                        type="Negative"
+                                        press=".onDeleteJobCard"
                                     />
                                 </HBox>
                             </cells>

@@ -671,7 +671,15 @@ sap.ui.define(
         oModel.setProperty("/resultVisible", false);
         oModel.setProperty("/errorVisible", false);
 
-        var sUrl = oDocConfig.buildUrl(oValues);
+        var oCookies = this._parseCookies();
+        var sUrl =
+          oDocConfig.buildUrl(oValues) +
+          "?" +
+          $.param({
+            employeeId: oCookies["employeeId"],
+            sessionId: oCookies["sessionId"],
+            plant: oCookies["plant"],
+          });
 
         this.getView().setBusy(true);
 

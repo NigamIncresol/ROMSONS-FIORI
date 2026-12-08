@@ -253,6 +253,13 @@ sap.ui.define(
       },
 
       /**
+       * Opens the Job Card Log page of this app.
+       */
+      onOpenJobCardLog: function () {
+        this.getOwnerComponent().getRouter().navTo("RouteJobCardLog");
+      },
+
+      /**
        * Exports the job cards currently displayed (after search/filters)
        * to an Excel file, with the same formatting as the table.
        */
@@ -269,6 +276,7 @@ sap.ui.define(
         var aData = aRows.map(
           function (o) {
             return {
+              jobCardNo: this.formatOrNA(o.jobCardNo),
               order: this.formatIssueNumber(o.order),
               houseId: this.formatOrNA(o.houseId),
               houseDesc: this.formatOrNA(o.houseDesc),
@@ -281,6 +289,7 @@ sap.ui.define(
         );
 
         var aCols = [
+          { label: "Job Card No", property: "jobCardNo", type: "string" },
           { label: "Order", property: "order", type: "string" },
           { label: "House ID", property: "houseId", type: "string" },
           { label: "House Description", property: "houseDesc", type: "string" },
@@ -393,6 +402,8 @@ sap.ui.define(
             empid: oCookies["employeeId"],
             sesid: oCookies["sessionId"],
             plant: oCookies["plant"],
+            employeeId: oCookies["employeeId"],
+            sessionId: oCookies["sessionId"],
           })
         );
       },
@@ -533,7 +544,9 @@ sap.ui.define(
                 (oJobCard.houseDesc || "").toUpperCase().indexOf(sQuery) !==
                   -1 ||
                 (oJobCard.houseId || "").toUpperCase().indexOf(sQuery) !== -1 ||
-                (oJobCard.Charg || "").toUpperCase().indexOf(sQuery) !== -1;
+                (oJobCard.Charg || "").toUpperCase().indexOf(sQuery) !== -1 ||
+                (oJobCard.jobCardNo || "").toUpperCase().indexOf(sQuery) !==
+                  -1;
 
             var bMatchesOrder = !sOrderFilter
               ? true
@@ -804,6 +817,83 @@ sap.ui.define(
           encodeURIComponent(oJobCard.shiftId);
 
         window.open(sUrl, "_blank");
+      },
+
+      /**
+       * Asks for confirmation, then deletes the job card of the row the
+       * button was pressed in via DELETE
+       * /api/operatorAssignment/deletejobcard/{order}/{shift}/{shiftDt}.
+       */
+      onDeleteJobCard: function (oEvent) {
+        var oJobCard = oEvent
+          .getSource()
+          .getBindingContext("jobCardsModel")
+          .getObject();
+
+        var oCookies = this._parseCookies();
+
+        var sUrl =
+          Base_url +
+          "/api/operatorAssignment/deletejobcard/" +
+          encodeURIComponent(oCookies["employeeId"]) +
+          "/" +
+          encodeURIComponent(oCookies["plant"]) +
+          "/" +
+          encodeURIComponent(oCookies["sessionId"]) +
+          "/" +
+          encodeURIComponent(oJobCard.order) +
+          "/" +
+          encodeURIComponent(oJobCard.shiftId) +
+          "/" +
+          this._formatShiftDtParam(oJobCard.shiftDt);
+
+        MessageBox.confirm(
+          "Delete job card " +
+            this.formatIssueNumber(oJobCard.order) +
+            " (Shift " +
+            oJobCard.shiftId +
+            ", " +
+            this.formatCreatedDate(oJobCard.shiftDt) +
+            ")? This cannot be undone.",
+          {
+            title: "Delete Job Card",
+            actions: [MessageBox.Action.DELETE, MessageBox.Action.CANCEL],
+            emphasizedAction: MessageBox.Action.DELETE,
+            onClose: function (sAction) {
+              if (sAction !== MessageBox.Action.DELETE) {
+                return;
+              }
+
+              this.byId("dynamicPage").setBusy(true);
+
+              $.ajax({
+                url: sUrl,
+                method: "DELETE",
+                headers: ngrokHeaders,
+                success: function () {
+                  this._aAllJobCards = (this._aAllJobCards || []).filter(
+                    function (o) {
+                      return o !== oJobCard;
+                    },
+                  );
+                  this._applyFilters();
+                  MessageToast.show("Job card deleted.");
+                }.bind(this),
+                error: function (oXhr) {
+                  var sMsg =
+                    (oXhr.responseJSON &&
+                      (oXhr.responseJSON.message ||
+                        oXhr.responseJSON.error)) ||
+                    "Failed to delete job card.";
+                  MessageBox.error(sMsg);
+                },
+                complete: function () {
+                  this.byId("dynamicPage").setBusy(false);
+                }.bind(this),
+              });
+            }.bind(this),
+          },
+        );
       },
 
       /**

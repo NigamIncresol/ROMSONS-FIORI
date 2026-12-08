@@ -2357,6 +2357,409 @@ sap.ui.define(
         this.getView().setBusy(true);
         this._loadOrderDetails(sOrderId, fnAfterBoth, sOperationId);
         this._loadJobCardDetails(jobCardId, fnAfterBoth);
+        // Independent of the two calls above (does not hold the busy overlay)
+        if (sOperationId) {
+          this._loadReworkPool(sOrderId, sOperationId, sShiftId, sFilterDate);
+        }
+      },
+
+      // ── Rework pool (fetched on Apply, independent call) ──
+      _loadReworkPool: function (sOrderId, sOperationId, sShiftId, sFilterDate) {
+        var o = this._getSessionParams();
+        // yyyy-MM-ddT00:00:00 (colons URL-encoded for the path)
+        this._oReworkCtx = { order: sOrderId, operation: sOperationId, shift: sShiftId, date: sFilterDate };
+        var sShiftDate = encodeURIComponent((sFilterDate || "") + "T00:00:00");
+        var sUrl =
+          Base_url +
+          "/api/productionconfirmation/reworkpool/" +
+          o.employeeId +
+          "/" +
+          o.plant +
+          "/" +
+          o.sessionId +
+          "/" +
+          sOrderId +
+          "/" +
+          sOperationId +
+          "/" +
+          sShiftId +
+          "/" +
+          sShiftDate;
+
+        this._setReworkPool([]);
+        this._loadSavedRework(sUrl.replace("/reworkpool/", "/savedrework/"));
+
+        $.ajax({
+          url: sUrl,
+          method: "GET",
+          headers: ngrokHeaders,
+          contentType: "application/json",
+          success: function (oResponse) {
+            console.log("Rework pool:", oResponse);
+            this._setReworkPool((oResponse && oResponse.results) || []);
+          }.bind(this),
+          error: function (oXHR, sStatus, sError) {
+            console.log("Rework pool error:", oXHR, sStatus, sError);
+          },
+        });
+      },
+
+      // Re-fetches the pool header and the saved list WITHOUT touching the
+      // operator rows / Exec fields the user is still working on.
+      _refreshReworkData: function (sOrderId, sOperationId, sShiftId, sFilterDate) {
+        var o = this._getSessionParams();
+        var sTail =
+          "/" + o.employeeId + "/" + o.plant + "/" + o.sessionId + "/" +
+          sOrderId + "/" + sOperationId + "/" + sShiftId + "/" +
+          encodeURIComponent((sFilterDate || "") + "T00:00:00");
+        var sBase = Base_url + "/api/productionconfirmation/";
+        this._loadSavedRework(sBase + "savedrework" + sTail);
+        $.ajax({
+          url: sBase + "reworkpool" + sTail,
+          method: "GET",
+          headers: ngrokHeaders,
+          contentType: "application/json",
+          success: function (oResponse) {
+            var aRows = ((oResponse && oResponse.results) || []).map(function (r) {
+              var x = Object.assign({}, r);
+              delete x.__metadata;
+              delete x.npToEntries;
+              return x;
+            });
+            this.getView().setModel(
+              new JSONModel({ results: aRows, header: aRows[0] || {} }),
+              "reworkPoolModel",
+            );
+          }.bind(this),
+          error: function (oXHR, sStatus, sError) {
+            console.log("Rework pool refresh error:", oXHR, sStatus, sError);
+          },
+        });
+      },
+
+      // ── Saved rework (same path parameters as the rework pool) ──
+      _loadSavedRework: function (sUrl) {
+        var oView = this.getView();
+        oView.setModel(new JSONModel({ results: [] }), "savedReworkModel");
+        $.ajax({
+          url: sUrl,
+          method: "GET",
+          headers: ngrokHeaders,
+          contentType: "application/json",
+          success: function (oResponse) {
+            console.log("Saved rework:", oResponse);
+            oResponse = oResponse || {};
+            var aRows = ((oResponse && oResponse.results) || []).map(function (r) {
+              var o = Object.assign({}, r);
+              delete o.__metadata;
+              // display-ready values
+              o.shiftDateFmt = this._odataDateToDisplay(o.Shtdt);
+              o.startFmt =
+                this._odataDateToDisplay(o.StartDate) + " " +
+                this.formatDurationHMS(o.StartTime);
+              o.endFmt =
+                this._odataDateToDisplay(o.EndDate) + " " +
+                this.formatDurationHMS(o.EndTime);
+              o.createdFmt =
+                this._odataDateToDisplay(o.CreatedDate) + " " +
+                this.formatDurationHMS(o.CreatedTime);
+              return o;
+            }.bind(this));
+            oView.setModel(new JSONModel({ results: aRows }), "savedReworkModel");
+          }.bind(this),
+          error: function (oXHR, sStatus, sError) {
+            console.log("Saved rework error:", oXHR, sStatus, sError);
+          },
+        });
+      },
+
+      // "/Date(1796601600000)/" -> "dd.MM.yyyy" (UTC, as the backend sends
+      // midnight UTC dates). "" when blank.
+      _odataDateToDisplay: function (sOData) {
+        var m = /\/Date\((-?\d+)\)\//.exec(sOData || "");
+        if (!m) { return ""; }
+        var d = new Date(parseInt(m[1], 10));
+        var p = function (n) { return String(n).padStart(2, "0"); };
+        return p(d.getUTCDate()) + "." + p(d.getUTCMonth() + 1) + "." + d.getUTCFullYear();
+      },
+
+      // Pulls the readable backend message out of a failed ajax call.
+      _getApiErrorMessage: function (oXHR) {
+        var o = oXHR && oXHR.responseJSON;
+        if (!o && oXHR && oXHR.responseText) {
+          try { o = JSON.parse(oXHR.responseText); } catch (e) { /* not JSON */ }
+        }
+        var sMsg =
+          (o && typeof o.message === "string" && o.message) ||
+          (o && o.error && o.error.error && o.error.error.message &&
+            (o.error.error.message.value || o.error.error.message)) ||
+          (o && o.error && o.error.message &&
+            (o.error.message.value || o.error.message));
+        if (typeof sMsg !== "string" || !sMsg) {
+          sMsg = (oXHR && oXHR.responseText) || "Request failed.";
+        }
+        return sMsg;
+      },
+
+      // Builds the rework models from the rework pool response. The panel
+      // header (lot, defect points, done / open qty) shows the first pool
+      // entry; operators are added later through the value help.
+      _setReworkPool: function (aRows) {
+        var aClean = aRows.map(function (r) {
+          var o = Object.assign({}, r);
+          delete o.__metadata;
+          delete o.npToEntries;
+          return o;
+        });
+        var oView = this.getView();
+        oView.setModel(
+          new JSONModel({ results: aClean, header: aClean[0] || {} }),
+          "reworkPoolModel",
+        );
+        oView.setModel(
+          new JSONModel({ results: [], total: 0 }),
+          "reworkOperatorModel",
+        );
+        oView.setModel(
+          new JSONModel({
+            execStrtDt: "",
+            execStrtTm: "",
+            execEndDt: "",
+            execEndTm: "",
+          }),
+          "reworkHeaderModel",
+        );
+        oView.getModel("viewModel").setProperty("/selectedReworkOperatorLabel", "");
+      },
+
+      _updateReworkTotals: function () {
+        var oModel = this.getView().getModel("reworkOperatorModel");
+        var fTotal = (oModel.getProperty("/results") || []).reduce(function (f, r) {
+          return f + (parseFloat(r.reworkQty) || 0);
+        }, 0);
+        oModel.setProperty("/total", Math.round(fTotal * 1000) / 1000);
+      },
+
+      onOpenReworkOperatorValueHelp: function () {
+        if (!this.getView().getModel("reworkPoolModel").getProperty("/header/Prueflos")) {
+          MessageBox.warning("No rework pool entry is available for this selection.");
+          return;
+        }
+        if (!this._oReworkOperatorDialog) {
+          this._oReworkOperatorDialog = sap.ui.xmlfragment(
+            "productionconfirmation.view.ReworkOperatorValueHelp",
+            this,
+          );
+          this.getView().addDependent(this._oReworkOperatorDialog);
+        }
+        this._oReworkOperatorDialog.open();
+      },
+
+      onReworkOperatorConfirm: function (oEvent) {
+        var oItem = oEvent.getParameter("selectedItem");
+        if (!oItem) { return; }
+        var oOperator = oItem.getBindingContext("operatorAssignmentModel").getObject();
+        var oModel = this.getView().getModel("reworkOperatorModel");
+        var aRows = oModel.getProperty("/results") || [];
+
+        if (aRows.some(function (r) { return r.employeeId === oOperator.employeeId; })) {
+          sap.m.MessageToast.show(oOperator.employeeId + " is already added to the table.");
+          return;
+        }
+        aRows.push({
+          employeeId: oOperator.employeeId,
+          employeeName: oOperator.employeeName || "",
+          houseId: oOperator.houseId,
+          reworkQty: "",
+        });
+        oModel.setProperty("/results", aRows);
+        this._updateReworkTotals();
+        this.getView().getModel("viewModel").setProperty("/selectedReworkOperatorLabel", "");
+      },
+
+      onRemoveReworkOperator: function (oEvent) {
+        var oCtx = oEvent.getSource().getBindingContext("reworkOperatorModel");
+        var oModel = oCtx.getModel();
+        var aRows = oModel.getProperty("/results") || [];
+        aRows.splice(parseInt(oCtx.getPath().split("/").pop(), 10), 1);
+        oModel.setProperty("/results", aRows);
+        this._updateReworkTotals();
+      },
+
+      // Rework Qty per operator: numeric, and the total across operators
+      // must not exceed the Open Qty of the rework pool entry. A bad value
+      // is cleared.
+      onReworkQtyChange: function (oEvent) {
+        var oCtx = oEvent.getSource().getBindingContext("reworkOperatorModel");
+        var oModel = oCtx.getModel();
+        var sVal = String(oCtx.getProperty("reworkQty") || "").trim();
+        var fOpen = parseFloat(
+          this.getView().getModel("reworkPoolModel").getProperty("/header/OpenQty"),
+        ) || 0;
+        var sMsg = "";
+
+        if (sVal !== "") {
+          var f = Number(sVal);
+          if (isNaN(f) || f < 0) {
+            sMsg = "Rework Qty must be a number of 0 or more.";
+          } else {
+            var fOthers = (oModel.getProperty("/results") || []).reduce(function (s, r, i) {
+              var bSelf = "/results/" + i === oCtx.getPath();
+              return s + (bSelf ? 0 : parseFloat(r.reworkQty) || 0);
+            }, 0);
+            if (fOthers + f > fOpen) {
+              sMsg =
+                "Total rework quantity (" +
+                Math.round((fOthers + f) * 1000) / 1000 +
+                ") cannot exceed the Open Qty (" + fOpen + ").";
+            }
+          }
+        }
+        if (sMsg) {
+          oModel.setProperty(oCtx.getPath() + "/reworkQty", "");
+          this._updateReworkTotals();
+          MessageBox.error(sMsg, { title: "Invalid Rework Qty" });
+          return;
+        }
+        this._updateReworkTotals();
+      },
+
+      // Saves the rework of ONE operator row (the Submit button in that
+      // row's Actions column).
+      onSubmitRework: function (oEvent) {
+        var oView = this.getView();
+        var oCtx = oEvent.getSource().getBindingContext("reworkOperatorModel");
+        var oRow = oCtx.getObject();
+        var oHeader = oView.getModel("reworkPoolModel").getProperty("/header") || {};
+        var oExec = oView.getModel("reworkHeaderModel").getData();
+
+        if (!oHeader.Prueflos) {
+          MessageBox.error("No rework pool entry is available to submit.");
+          return;
+        }
+        if (!(parseFloat(oRow.reworkQty) > 0)) {
+          MessageBox.error("Enter a rework quantity for " + oRow.employeeId + " before submitting.");
+          return;
+        }
+        // Exec start / end are optional; the order check only applies when
+        // all four are filled.
+        if (
+          oExec.execStrtDt && oExec.execStrtTm &&
+          oExec.execEndDt && oExec.execEndTm &&
+          oExec.execEndDt + "T" + oExec.execEndTm <
+            oExec.execStrtDt + "T" + oExec.execStrtTm
+        ) {
+          MessageBox.error("Exec End must not be before Exec Start.");
+          return;
+        }
+
+        var o = this._getSessionParams();
+        var oPayload = {
+          Aufnr: oHeader.Aufnr,
+          Vornr: oHeader.Vornr,
+          Shfid: oHeader.Shfid,
+          Shtdt: oHeader.Shtdt,
+          OperEmpid: oRow.employeeId,
+          RwkQty: String(oRow.reworkQty),
+          StartDate: this._toODataDate(oExec.execStrtDt),
+          StartTime: this._toIsoDuration(oExec.execStrtTm),
+          EndDate: this._toODataDate(oExec.execEndDt),
+          EndTime: this._toIsoDuration(oExec.execEndTm),
+          Empid: o.employeeId,
+          Sesid: o.sessionId,
+        };
+        console.log("Save rework payload:", oPayload);
+
+        oView.setBusy(true);
+        $.ajax({
+          url: Base_url + "/api/productionconfirmation/saverework",
+          method: "POST",
+          headers: ngrokHeaders,
+          contentType: "application/json",
+          data: JSON.stringify(oPayload),
+          success: function (oResponse) {
+            console.log("Rework saved for " + oPayload.OperEmpid + ":", oResponse);
+            MessageBox.success("Rework saved for " + oPayload.OperEmpid + ".", {
+              title: "Submit Rework",
+              onClose: function () {
+                // the saved row leaves the table; pool and saved list refresh
+                var oModel = oView.getModel("reworkOperatorModel");
+                var aRows = (oModel.getProperty("/results") || []).filter(function (r) {
+                  return r.employeeId !== oPayload.OperEmpid;
+                });
+                oModel.setProperty("/results", aRows);
+                this._updateReworkTotals();
+                var c = this._oReworkCtx;
+                if (c) {
+                  this._refreshReworkData(c.order, c.operation, c.shift, c.date);
+                }
+              }.bind(this),
+            });
+          }.bind(this),
+          error: function (oXHR, sStatus, sError) {
+            console.log("Save rework error for " + oPayload.OperEmpid + ":", oXHR, sStatus, sError);
+            MessageBox.error(this._getApiErrorMessage(oXHR), {
+              title: "Rework Not Saved",
+            });
+          }.bind(this),
+          complete: function () {
+            oView.setBusy(false);
+          },
+        });
+      },
+
+      // Delete one saved rework entry (confirm first).
+      onDeleteSavedRework: function (oEvent) {
+        var oRow = oEvent
+          .getSource()
+          .getBindingContext("savedReworkModel")
+          .getObject();
+        MessageBox.confirm(
+          "Delete the saved rework of " + oRow.OperEmpid + " (" + oRow.RwkQty + " " + oRow.Meins + ")?",
+          {
+            title: "Delete Rework",
+            actions: [MessageBox.Action.DELETE, MessageBox.Action.CANCEL],
+            emphasizedAction: MessageBox.Action.DELETE,
+            onClose: function (sAction) {
+              if (sAction !== MessageBox.Action.DELETE) { return; }
+              var o = this._getSessionParams();
+              var oView = this.getView();
+              var sUrl =
+                Base_url +
+                "/api/productionconfirmation/deleterework/" +
+                encodeURIComponent(oRow.RwkId) +
+                "?employeeId=" + encodeURIComponent(o.employeeId) +
+                "&sessionId=" + encodeURIComponent(o.sessionId);
+              oView.setBusy(true);
+              $.ajax({
+                url: sUrl,
+                method: "DELETE",
+                headers: ngrokHeaders,
+                success: function (oResponse) {
+                  console.log("Rework deleted:", oRow.RwkId, oResponse);
+                  MessageBox.success("Rework of " + oRow.OperEmpid + " deleted.", {
+                    title: "Delete Rework",
+                    onClose: function () {
+                      var c = this._oReworkCtx;
+                      if (c) {
+                        this._refreshReworkData(c.order, c.operation, c.shift, c.date);
+                      }
+                    }.bind(this),
+                  });
+                }.bind(this),
+                error: function (oXHR, sStatus, sError) {
+                  console.log("Delete rework error:", oXHR, sStatus, sError);
+                  MessageBox.error(this._getApiErrorMessage(oXHR), {
+                    title: "Rework Not Deleted",
+                  });
+                }.bind(this),
+                complete: function () {
+                  oView.setBusy(false);
+                },
+              });
+            }.bind(this),
+          },
+        );
       },
 
       // ── Match selected operation against order details (header) and

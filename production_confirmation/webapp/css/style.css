@@ -7,8 +7,11 @@
     background-color: #f5f6f7;
 }
 
-.pcHeader {
-    background-color: #eaf6ef;
+/* Page header (title bar + filter body): tinted like the other apps. The
+   theme sets its own white background, hence the !important. */
+.pcPage .sapFDynamicPageTitle,
+.pcPage .sapFDynamicPageHeader {
+    background-color: #eaf6ef !important;
 }
 
 .pcLogoRounded {
@@ -53,8 +56,22 @@
     overflow: hidden;
 }
 
-.pcPanelHeader {
-    background: #fafafa;
+/* Panel headers: same tint as the page header. Both the toolbar and the strip
+   around it (which holds the expand arrow) need it; !important beats the theme. */
+.pcPanelHeader.sapMTB,
+.pcPanel .sapMPanelWrappingDivTb {
+    background-color: #e3f0fb !important;
+    border-radius: 10px 10px 0 0;
+}
+
+/* Operation / Activity panels: warm cream header, as the operation cards in the other apps */
+.pcPanelWarm .pcPanelHeader.sapMTB,
+.pcPanelWarm .sapMPanelWrappingDivTb {
+    background-color: #fffbe0 !important;
+}
+
+.pcPanel {
+    border-radius: 10px;
 }
 
 .pcPanelContent {
