@@ -23,7 +23,7 @@
                             height="36px"
                             class="sapUiSmallMarginEnd pcLogoRounded"
                         />
-                        <Title text="Order Confirmation List" />
+                        <Title text="GRN Post" />
                     </HBox>
                 </f:heading>
                 <f:actions>

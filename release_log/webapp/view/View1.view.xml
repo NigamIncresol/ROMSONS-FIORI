@@ -1,0 +1,124 @@
+<mvc:View
+    controllerName="releaselog.controller.View1"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:t="sap.ui.table"
+    xmlns:rm="sap.ui.table.rowmodes"
+>
+    <f:DynamicPage
+        id="dynamicPage"
+        fitContent="false"
+        toggleHeaderOnTitleClick="true"
+        busyIndicatorDelay="0"
+    >
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <HBox alignItems="Center">
+                        <Image
+                            id="logoImage"
+                            height="36px"
+                            class="sapUiSmallMarginEnd logoRounded"
+                        />
+                        <Title text="{i18n>title}" />
+                    </HBox>
+                </f:heading>
+                <f:actions>
+                    <ObjectStatus
+                        icon="sap-icon://employee"
+                        title="EMP ID"
+                        text="{appModel>/employeeId}"
+                        state="Indication20"
+                        inverted="true"
+                        class="sapUiSmallMarginEnd"
+                    />
+                    <ObjectStatus
+                        icon="sap-icon://factory"
+                        title="PLANT"
+                        text="{appModel>/plant}"
+                        state="Indication20"
+                        inverted="true"
+                        class="sapUiSmallMarginEnd"
+                    />
+                    <Button
+                        icon="sap-icon://log"
+                        text="Logout"
+                        type="Negative"
+                        press="onLogout"
+                    />
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <HBox width="100%" alignItems="End">
+                    <VBox class="sapUiSmallMarginEnd sapUiTinyMarginBottom" width="22rem">
+                        <Label text="Quick Search" />
+                        <SearchField
+                            id="quickSearch"
+                            width="100%"
+                            placeholder="Search order, material, house, employee..."
+                            liveChange=".onQuickSearch"
+                        />
+                    </VBox>
+                    <HBox class="sapUiTinyMarginBottom">
+                        <Button
+                            text="Clear"
+                            icon="sap-icon://clear-filter"
+                            press=".onClearSearch"
+                            class="sapUiTinyMarginEnd"
+                        />
+                        <Button
+                            text="Refresh"
+                            icon="sap-icon://refresh"
+                            type="Emphasized"
+                            press=".onRefresh"
+                        />
+                    </HBox>
+                </HBox>
+            </f:DynamicPageHeader>
+        </f:header>
+
+        <f:content>
+            <VBox class="sapUiSmallMargin">
+                <MessageStrip
+                    text="{logModel>/summaryText}"
+                    type="Information"
+                    showIcon="true"
+                    class="sapUiSmallMarginBottom"
+                />
+                <HBox justifyContent="End" class="sapUiTinyMarginBottom">
+                    <Button
+                        icon="sap-icon://excel-attachment"
+                        text="Export as Excel"
+                        type="Emphasized"
+                        press=".onExport"
+                    />
+                </HBox>
+                <t:Table
+                    id="logTable"
+                    rows="{logModel>/items}"
+                    selectionMode="None"
+                    alternateRowColors="true"
+                    enableColumnReordering="true"
+                    noData="No release log data found."
+                    class="logTable"
+                >
+                    <t:rowMode>
+                        <rm:Fixed rowCount="13" />
+                    </t:rowMode>
+                </t:Table>
+                <HBox justifyContent="Center" class="sapUiSmallMarginTop">
+                    <Button
+                        text="Load More"
+                        icon="sap-icon://navigation-down-arrow"
+                        visible="{logModel>/hasMore}"
+                        press=".onLoadMore"
+                    />
+                </HBox>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

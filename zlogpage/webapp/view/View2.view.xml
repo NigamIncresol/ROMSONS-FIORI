@@ -315,6 +315,16 @@
                             <ImageContent src="sap-icon://performance" />
                         </TileContent>
                     </GenericTile>
+
+                    <GenericTile
+                        header="Release Log Report"
+                        frameType="OneByOne"
+                        press="onOpenReleaseLogReport"
+                    >
+                        <TileContent>
+                            <ImageContent src="sap-icon://document-text" />
+                        </TileContent>
+                    </GenericTile>
                 </HBox>
 
             </VBox>

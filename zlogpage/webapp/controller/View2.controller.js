@@ -55,6 +55,7 @@ sap.ui.define(
     const Transfer_Material_Url = "http://localhost:9019/index.html";
     const Stock_Report_Url = "http://localhost:9018/index.html";
     const Operator_Performance_Report_Url = "http://localhost:9020/index.html";
+    const Release_Log_Report_Url = "http://localhost:9022/index.html";
 
     // ═══════════════════════════════════════════════════════════
     // INTERNAL URLs — uncomment this block to use production
@@ -99,6 +100,8 @@ sap.ui.define(
     //   "https://romsonsfiori.incresol.com/StockReport/index.html";
     // const Operator_Performance_Report_Url =
     //   "https://romsonsfiori.incresol.com/OperatorPerformanceReport/index.html";
+    // const Release_Log_Report_Url =
+    //   "https://romsonsfiori.incresol.com/ReleaseLogReport/index.html";
 
     // ═══════════════════════════════════════════════════════════
     // PRODUCTION URLs — uncomment this block to use production
@@ -142,6 +145,8 @@ sap.ui.define(
     //   "https://webapps.romsons.com/StockReport/index.html";
     // const Operator_Performance_Report_Url =
     //   "https://webapps.romsons.com/OperatorPerformanceReport/index.html";
+    // const Release_Log_Report_Url =
+    //   "https://webapps.romsons.com/ReleaseLogReport/index.html";
 
     return Controller.extend("zlogpage.controller.View2", {
       // =========================================================
@@ -473,6 +478,13 @@ sap.ui.define(
       // =========================================================
       onOpenOperatorPerformanceReport: function () {
         window.open(Operator_Performance_Report_Url, "_blank");
+      },
+
+      // =========================================================
+      // Tile Press — Release Log Report
+      // =========================================================
+      onOpenReleaseLogReport: function () {
+        window.open(Release_Log_Report_Url, "_blank");
       },
 
       // =========================================================

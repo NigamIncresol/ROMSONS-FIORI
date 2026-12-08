@@ -1,0 +1,446 @@
+sap.ui.define(
+  [
+    "sap/ui/core/mvc/Controller",
+    "sap/ui/model/json/JSONModel",
+    "sap/m/Dialog",
+    "sap/m/Button",
+    "sap/m/Text",
+    "sap/ui/core/HTML",
+    "sap/m/MessageBox",
+    "sap/m/MessageToast",
+    "sap/ui/table/Column",
+  ],
+  function (
+    Controller,
+    JSONModel,
+    Dialog,
+    Button,
+    Text,
+    HTML,
+    MessageBox,
+    MessageToast,
+    UiColumn,
+  ) {
+    "use strict";
+
+    const PAGE_SIZE = 13;
+
+    // Release log table columns
+    const COLUMNS = [
+      { key: "Werks", label: "Plant", width: "5rem" },
+      { key: "Aufnr", label: "Order", width: "8rem" },
+      { key: "Auart", label: "Order Type", width: "6rem" },
+      { key: "Ordst", label: "Status", width: "5rem" },
+      { key: "Matnr", label: "Material", width: "11rem" },
+      { key: "Maktx", label: "Material Description", width: "15rem" },
+      { key: "Charg", label: "Batch", width: "8rem" },
+      { key: "Psmng", label: "Order Qty", width: "6rem", number: true },
+      { key: "Meins", label: "UoM", width: "4rem" },
+      { key: "HouseId", label: "House ID", width: "5rem" },
+      { key: "HouseDesc", label: "House", width: "11rem" },
+      { key: "Department", label: "Department", width: "6rem" },
+      { key: "RelEmpid", label: "Released By (ID)", width: "8rem" },
+      { key: "RelEname", label: "Released By", width: "10rem" },
+      { key: "RelDate", label: "Release Date", width: "7rem" },
+      { key: "RelTime", label: "Release Time", width: "6rem" },
+      { key: "RelUser", label: "SAP User", width: "7rem" },
+      { key: "Source", label: "Source", width: "5rem" },
+    ];
+
+    const Base_url = "http://localhost:3000";
+    // const Base_url = "http://192.168.1.61:3000";
+
+    const ngrokHeaders = { "ngrok-skip-browser-warning": "69420" };
+
+    //Localhost Urls
+    const Login_Url = "http://localhost:9000/index.html";
+
+    //Internal Urls
+    // const Login_Url = "https://romsonsfiori.incresol.com/LoginApp/index.html";
+
+    // Production URLs
+    // const Login_Url = "https://webapps.romsons.com/LoginApp/index.html";
+
+    return Controller.extend("releaselog.controller.View1", {
+      onInit: function () {
+        this.getView().attachAfterRendering(
+          function () {
+            this.byId("logoImage").setSrc(
+              sap.ui.require.toUrl("releaselog/images/logoNew.svg"),
+            );
+          }.bind(this),
+        );
+
+        this.getView().setModel(
+          new JSONModel({ employeeId: "", plant: "" }),
+          "appModel",
+        );
+
+        this.getView().setModel(new JSONModel({ items: [], summaryText: "" }),
+          "logModel",
+        );
+        this.getView().getModel("logModel").setSizeLimit(100000);
+
+        setTimeout(
+          function () {
+            var oCookies = this._parseCookies();
+            var oModel = this.getView().getModel("appModel");
+            oModel.setProperty("/employeeId", oCookies["employeeId"] || "");
+            oModel.setProperty("/plant", oCookies["plant"] || "");
+
+            if (this._enforceSession()) {
+              this._startSessionCheck();
+              this._loadReleaseLog();
+            }
+          }.bind(this),
+          300,
+        );
+      },
+
+      onExit: function () {
+        clearInterval(this._oSessionCheckTimer);
+      },
+
+      // ─────────────────────────────────────────────────────────────
+      // DATA LOADING
+      // ─────────────────────────────────────────────────────────────
+
+      /** GET /api/productionOrder/getOrderReleaseLog/:employeeId/:sessionId */
+      _loadReleaseLog: function () {
+        var oCookies = this._parseCookies();
+        var oPage = this.byId("dynamicPage");
+        oPage.setBusy(true);
+
+        $.ajax({
+          url:
+            Base_url +
+            "/api/productionOrder/getOrderReleaseLog/" +
+            encodeURIComponent(oCookies["employeeId"]) +
+            "/" +
+            encodeURIComponent(oCookies["sessionId"]),
+          method: "GET",
+          headers: ngrokHeaders,
+          success: function (oResponse) {
+            var aRows = Array.isArray(oResponse)
+              ? oResponse
+              : oResponse.values ||
+                oResponse.results ||
+                oResponse.result ||
+                oResponse.data ||
+                [];
+            this._aAllItems = aRows.map(this._formatRow);
+            this._buildTable();
+            this._applyFilter();
+          }.bind(this),
+          error: function () {
+            MessageToast.show("Could not load order release log. Please try again.");
+          },
+          complete: function () {
+            oPage.setBusy(false);
+          },
+        });
+      },
+
+      onRefresh: function () {
+        this._loadReleaseLog();
+      },
+
+      /** Builds the table columns from the fixed COLUMNS definition. */
+      _buildTable: function () {
+        var oTable = this.byId("logTable");
+        if (!oTable || oTable.getColumns().length) {
+          return;
+        }
+        COLUMNS.forEach(function (oCol) {
+          oTable.addColumn(
+            new UiColumn({
+              width: oCol.width || "7rem",
+              hAlign: oCol.number ? "End" : "Begin",
+              label: new Text({ text: oCol.label, wrapping: true }),
+              template: new Text({
+                text: "{logModel>" + oCol.key + "}",
+                wrapping: false,
+              }),
+              sortProperty: oCol.key,
+              filterProperty: oCol.key,
+              autoResizable: true,
+            }),
+          );
+        });
+      },
+
+      /** Converts /Date(ms)/ to DD.MM.YYYY, PT14H55M46S to HH:MM:SS, Psmng to number. */
+      _formatRow: function (oRow) {
+        var oRaw = Object.assign({}, oRow);
+        delete oRaw.__metadata;
+        var p = function (n) {
+          return ("0" + n).slice(-2);
+        };
+        var m = /\/Date\((-?\d+)\)\//.exec(oRaw.RelDate || "");
+        if (m) {
+          var d = new Date(parseInt(m[1], 10));
+          oRaw.RelDate =
+            p(d.getUTCDate()) + "." + p(d.getUTCMonth() + 1) + "." + d.getUTCFullYear();
+        }
+        var t = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(oRaw.RelTime || "");
+        if (t) {
+          oRaw.RelTime = p(t[1] || 0) + ":" + p(t[2] || 0) + ":" + p(t[3] || 0);
+        }
+        if (oRaw.Psmng !== undefined && oRaw.Psmng !== "") {
+          oRaw.Psmng = Number(oRaw.Psmng);
+        }
+        return oRaw;
+      },
+
+      onQuickSearch: function (oEvt) {
+        this._sQuery = (oEvt.getParameter("newValue") || "").trim().toUpperCase();
+        this._applyFilter();
+      },
+
+      onClearSearch: function () {
+        this._sQuery = "";
+        this.byId("quickSearch").setValue("");
+        this._applyFilter();
+      },
+
+      _applyFilter: function (bKeepPage) {
+        var sQ = this._sQuery || "";
+        var aAll = this._aAllItems || [];
+        var aFiltered = !sQ
+          ? aAll
+          : aAll.filter(function (oItem) {
+              return Object.keys(oItem).some(function (k) {
+                return String(oItem[k] === null ? "" : oItem[k]).toUpperCase().indexOf(sQ) !== -1;
+              });
+            });
+        this._aFiltered = aFiltered;
+        if (!bKeepPage) {
+          this._iShown = PAGE_SIZE;
+        }
+        var aShown = aFiltered.slice(0, this._iShown);
+        var oModel = this.getView().getModel("logModel");
+        oModel.setProperty("/items", aShown);
+        oModel.setProperty("/hasMore", aShown.length < aFiltered.length);
+        oModel.setProperty(
+          "/summaryText",
+          "Showing " + aShown.length + " of " + aFiltered.length + " release log entries" +
+            (sQ ? "  |  Search: " + sQ : ""),
+        );
+      },
+
+      onLoadMore: function () {
+        this._iShown += PAGE_SIZE;
+        this._applyFilter(true);
+      },
+
+      /** Exports the rows currently shown in the table to an Excel file. */
+      onExport: function () {
+        var aRows = this._aFiltered || [];
+        if (!aRows.length) {
+          MessageToast.show("No data to export.");
+          return;
+        }
+        var aCols = COLUMNS.map(function (o) {
+          return { label: o.label, property: o.key, type: o.number ? "Number" : "String" };
+        });
+        sap.ui.require(["sap/ui/export/Spreadsheet"], function (Spreadsheet) {
+          new Spreadsheet({
+            workbook: { columns: aCols, context: { sheetName: "Release Log" } },
+            dataSource: aRows,
+            fileName: "Order_Release_Log.xlsx",
+          })
+            .build()
+            .finally(function () {
+              MessageToast.show("Excel export complete.");
+            });
+        });
+      },
+
+      // ─────────────────────────────────────────────────────────────
+      // SESSION GUARD
+      // ─────────────────────────────────────────────────────────────
+
+      /**
+       * Checks every 20 seconds whether the session cookies still exist and
+       * still belong to the same user/session that was active at start:
+       * - Missing cookies -> session expired, redirect to login.
+       * - Different employeeId -> another user logged in, redirect to login.
+       * - Same employeeId but different sessionId -> prompt to refresh.
+       */
+      _startSessionCheck: function () {
+        var that = this;
+        var oInit = this._parseCookies();
+        var sInitEmployeeId = oInit["employeeId"] || "";
+        var sInitSessionId = oInit["sessionId"] || "";
+
+        this._oSessionCheckTimer = setInterval(function () {
+          if (that._bSessionDialogOpen) {
+            return;
+          }
+
+          var oCookies = that._parseCookies();
+          var sEmployeeId = oCookies["employeeId"] || "";
+          var sSessionId = oCookies["sessionId"] || "";
+
+          var bExpired = !sEmployeeId || !sSessionId;
+          var bUserChanged = !bExpired && sEmployeeId !== sInitEmployeeId;
+          var bSessionChanged =
+            !bExpired && !bUserChanged && sSessionId !== sInitSessionId;
+
+          if (bExpired || bUserChanged || bSessionChanged) {
+            that._bSessionDialogOpen = true;
+            clearInterval(that._oSessionCheckTimer);
+
+            if (bSessionChanged) {
+              MessageBox.warning("New session detected. Refresh to continue.", {
+                title: "Session Updated",
+                actions: ["Refresh"],
+                onClose: function () {
+                  that._bSessionDialogOpen = false;
+                  window.location.reload();
+                },
+              });
+            } else {
+              var sMsg = bUserChanged
+                ? "Another user has logged in. Please log in again."
+                : "Your session has expired. Please log in again.";
+
+              MessageBox.warning(sMsg, {
+                title: "Session Expired",
+                actions: [MessageBox.Action.OK],
+                onClose: function () {
+                  that._bSessionDialogOpen = false;
+                  window.location.href = Login_Url;
+                },
+              });
+            }
+          }
+        }, 20000);
+      },
+
+      /**
+       * Runs once on init. Returns true if all required session cookies are
+       * present. Otherwise hides the view and shows the "Unauthorized" dialog.
+       */
+      _enforceSession: function () {
+        var oCookies = this._parseCookies();
+        var aMissing = ["employeeId", "sessionId", "plant"].filter(
+          function (k) {
+            return !oCookies[k];
+          },
+        );
+
+        if (aMissing.length === 0) {
+          return true;
+        }
+
+        this.getView().setVisible(false);
+
+        if (!document.getElementById("unauthCSS")) {
+          var oStyle = document.createElement("style");
+          oStyle.id = "unauthCSS";
+          oStyle.textContent = [
+            ".unauthDialog{border-radius:16px!important;overflow:hidden!important;box-shadow:0 32px 80px rgba(0,0,0,.28)!important;border:none!important;}",
+            ".unauthDialog .sapMDialogFooter{display:none!important}",
+            ".unauthDialog .sapMDialogScroll{padding:0!important}",
+            ".unauth-body{display:flex;flex-direction:column;align-items:center;padding:48px 36px 44px;background:#ffffff;font-family:'72','72full',Arial,sans-serif;text-align:center;position:relative;overflow:hidden;}",
+            ".unauth-body::before{content:'';position:absolute;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,#a50000,#e00000,#ff4d4d);}",
+            ".unauth-icon-wrap{width:80px;height:80px;border-radius:50%;background:#fff0f0;border:2px solid rgba(187,0,0,.2);display:flex;align-items:center;justify-content:center;margin-bottom:24px;animation:unauthPulse 2.6s ease-in-out infinite;position:relative;z-index:1;}",
+            ".unauth-icon{font-size:34px;color:#bb0000;line-height:1;user-select:none}",
+            "@keyframes unauthPulse{0%,100%{box-shadow:0 0 0 0 rgba(187,0,0,.18)}50%{box-shadow:0 0 0 12px rgba(187,0,0,0)}}",
+            ".unauth-title{font-size:22px;font-weight:700;color:#aa0000;letter-spacing:-.4px;margin-bottom:10px;line-height:1.2;}",
+            ".unauth-subtitle{font-size:15px;font-weight:600;color:#333333;margin-bottom:10px;line-height:1.4;}",
+            ".unauth-hint{font-size:13px;color:#777777;line-height:1.6;max-width:260px;margin-top:4px;}",
+            ".unauth-divider{width:40px;height:3px;border-radius:2px;background:linear-gradient(90deg,#e00000,#ff6666);margin:20px auto 0;}",
+          ].join("");
+          document.head.appendChild(oStyle);
+        }
+
+        var oHTML = new HTML({
+          content:
+            "<div class='unauth-body'>" +
+            "<div class='unauth-icon-wrap'><div class='unauth-icon'>&#128274;</div></div>" +
+            "<div class='unauth-title'>Unauthorized</div>" +
+            "<div class='unauth-subtitle'>Invalid Login Session</div>" +
+            "<div class='unauth-hint'>Re-login to continue using the app</div>" +
+            "<div class='unauth-divider'></div>" +
+            "<a href='" +
+            Login_Url +
+            "' style='margin-top:24px;display:inline-block;padding:10px 28px;background:#e00000;color:#fff;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;letter-spacing:.3px;'>Go to Login</a>" +
+            "</div>",
+        });
+
+        var oDialog = new Dialog({
+          contentWidth: "360px",
+          showHeader: false,
+          resizable: false,
+          draggable: false,
+          escapeHandler: function (oPromise) {
+            oPromise.reject();
+          },
+          content: [oHTML],
+          afterOpen: function () {
+            oDialog.$().addClass("unauthDialog");
+          },
+        });
+
+        oDialog.open();
+        return false;
+      },
+
+      // ─────────────────────────────────────────────────────────────
+      // ACTION HANDLERS
+      // ─────────────────────────────────────────────────────────────
+
+      onLogout: function () {
+        var oDialog = new Dialog({
+          title: "Confirm Logout",
+          type: "Message",
+          state: "Warning",
+          content: new Text({ text: "Are you sure you want to logout?" }),
+          beginButton: new Button({
+            text: "Yes",
+            type: "Emphasized",
+            press: function () {
+              oDialog.close();
+              var sExpired = "; path=/; max-age=0";
+              document.cookie = "employeeId=" + sExpired;
+              document.cookie = "sessionId=" + sExpired;
+              document.cookie = "plant=" + sExpired;
+              document.cookie = "username=" + sExpired;
+              clearInterval(this._oSessionCheckTimer);
+              window.location.href = Login_Url;
+            }.bind(this),
+          }),
+          endButton: new Button({
+            text: "No",
+            type: "Default",
+            press: function () {
+              oDialog.close();
+            },
+          }),
+          afterClose: function () {
+            oDialog.destroy();
+          },
+        });
+        oDialog.open();
+      },
+
+      // ─────────────────────────────────────────────────────────────
+      // HELPERS
+      // ─────────────────────────────────────────────────────────────
+
+      _parseCookies: function () {
+        return document.cookie.split(";").reduce(function (acc, s) {
+          var a = s.trim().split("=");
+          if (a.length >= 2) {
+            acc[decodeURIComponent(a[0])] = decodeURIComponent(
+              a.slice(1).join("="),
+            );
+          }
+          return acc;
+        }, {});
+      },
+    });
+  },
+);
