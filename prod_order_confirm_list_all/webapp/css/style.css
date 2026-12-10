@@ -1,0 +1,17 @@
+/* Production Order Confirmation List (All) – styling, mirrors the reference app */
+.pcPage { background-color: #f5f6f7; }
+.pcHeader { background: #fff; }
+.pcPage .sapFDynamicPageTitle,
+.pcPage .sapFDynamicPageHeader { background-color: #eaf6ef !important; }
+.pcLogoRounded, .pcLogoRounded img { border-radius: 8px; overflow: hidden; }
+.pcNoOrderBanner { padding: 32px 16px; }
+.pcNoOrderText { color: #666; text-align: center; }
+
+.pcPanel { box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); border-radius: 8px; overflow: hidden; }
+.pcPanelBody { gap: 8px 0; }
+.pcField { flex: 1 1 0; min-width: 160px; padding: 4px 8px; box-sizing: border-box; }
+.pcSectionLabel { font-size: 0.72rem; font-weight: 600; color: #666; text-transform: uppercase; margin-bottom: 4px; }
+
+.pcChipRow { gap: 12px; padding: 4px 0; align-items: flex-end; }
+.pcFilterField { flex: 1 1 0; min-width: 160px; padding: 4px 8px; box-sizing: border-box; }
+.pcFilterField--action { min-width: 110px; }

@@ -1,0 +1,370 @@
+sap.ui.define(
+  [
+    "sap/ui/core/mvc/Controller",
+    "sap/m/MessageBox",
+    "sap/ui/model/json/JSONModel",
+    "sap/ui/model/Filter",
+    "sap/ui/model/FilterOperator",
+    "sap/ui/export/Spreadsheet",
+  ],
+  (Controller, MessageBox, JSONModel, Filter, FilterOperator, Spreadsheet) => {
+    "use strict";
+
+    // TODO: keep in sync with View1.controller.js
+    const Base_url = "http://localhost:3000";
+    const Login_Url = "http://localhost:9000/index.html";
+    const ngrokHeaders = { "ngrok-skip-browser-warning": "69420" };
+
+    return Controller.extend("prodorderconfirmlistall.controller.Rework", {
+      // "/Date(<ms>)/" -> "dd MMM yyyy"
+      formatODataDate: function (sDate) {
+        var o = sDate && sDate.toString().match(/\/Date\((\d+)\)\//);
+        if (!o) {
+          return "";
+        }
+        var d = new Date(parseInt(o[1], 10));
+        var aM = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+        return (
+          String(d.getUTCDate()).padStart(2, "0") + " " +
+          aM[d.getUTCMonth()] + " " + d.getUTCFullYear()
+        );
+      },
+
+      // "PT04H40M21S" -> "04:40:21"
+      formatDuration: function (sDur) {
+        var o = sDur && sDur.toString().match(/PT(\d+)H(\d+)M(\d+)S/);
+        return o ? o[1].padStart(2, "0") + ":" + o[2] + ":" + o[3] : "";
+      },
+
+      formatDateTime: function (sDate, sTime) {
+        return (this.formatODataDate(sDate) + " " + this.formatDuration(sTime)).trim();
+      },
+
+      onInit: function () {
+        this.getView().setModel(
+          new JSONModel({ items: [], busy: false }),
+          "reworkModel",
+        );
+        var oLogo = this.byId("reworkLogo");
+        if (oLogo) {
+          oLogo.setSrc(
+            sap.ui.require.toUrl("prodorderconfirmlistall/images/logoNew.svg"),
+          );
+        }
+        this.getOwnerComponent()
+          .getRouter()
+          .getRoute("RouteRework")
+          .attachPatternMatched(this._onRouteMatched, this);
+      },
+
+      _parseCookies: function () {
+        return document.cookie.split(";").reduce(function (acc, s) {
+          var a = s.trim().split("=");
+          if (a.length >= 2) {
+            acc[decodeURIComponent(a[0])] = decodeURIComponent(a.slice(1).join("="));
+          }
+          return acc;
+        }, {});
+      },
+
+      _onRouteMatched: function (oEvent) {
+        var oQuery = (oEvent.getParameter("arguments") || {})["?query"] || {};
+        this._oPreset = oQuery.order
+          ? {
+              order: oQuery.order,
+              shift: oQuery.shift || "",
+              date: oQuery.date || "",
+              jobCard: oQuery.jobCard || "",
+            }
+          : null;
+        this.byId("rwOrderInput").setValue(this._oPreset ? this._oPreset.order : "");
+        this.byId("rwOperatorInput").setValue("");
+        this._updatePresetStrip();
+
+        var o = this._parseCookies();
+        if (!o.employeeId || !o.sessionId || !o.plant) {
+          window.location.href = Login_Url;
+          return;
+        }
+        this.getView().setModel(
+          new JSONModel({ employeeId: o.employeeId, plant: o.plant }),
+          "appModel",
+        );
+        this._fetchRework(o);
+      },
+
+      // GET /api/productionconfirmation/allsavedrework/:employeeId/:plant/:sessionId
+      _fetchRework: function (o) {
+        var oModel = this.getView().getModel("reworkModel");
+        var sUrl =
+          Base_url +
+          "/api/productionconfirmation/allsavedrework/" +
+          encodeURIComponent(o.employeeId) + "/" +
+          encodeURIComponent(o.plant) + "/" +
+          encodeURIComponent(o.sessionId);
+
+        oModel.setProperty("/busy", true);
+        $.ajax({
+          url: sUrl,
+          method: "GET",
+          headers: ngrokHeaders,
+          contentType: "application/json",
+          success: function (oResponse) {
+            var aItems = Array.isArray(oResponse)
+              ? oResponse
+              : (oResponse && (oResponse.results || oResponse.data)) || [];
+            console.log("Saved rework:", aItems);
+            oModel.setProperty("/items", aItems);
+            oModel.setProperty("/busy", false);
+            this.onApplyFilter();
+          }.bind(this),
+          error: function (oErr) {
+            oModel.setProperty("/busy", false);
+            MessageBox.error(
+              (oErr.responseJSON &&
+                (oErr.responseJSON.message || oErr.responseJSON.error)) ||
+                "Failed to load rework details.",
+            );
+          },
+        });
+      },
+
+      // ── Filters (client side) ───────────────────────────────────────
+      onApplyFilter: function () {
+        var sOrder = (this.byId("rwOrderInput").getValue() || "").trim();
+        var sOper = (this.byId("rwOperatorInput").getValue() || "").trim();
+        var aFilters = [];
+        var oP = this._oPreset;
+        if (oP && oP.shift) {
+          aFilters.push(new Filter("Shfid", FilterOperator.EQ, oP.shift.toUpperCase()));
+        }
+        if (oP && oP.date) {
+          aFilters.push(
+            new Filter({
+              path: "Shtdt",
+              // UI5 upper-cases strings before test(), so match case-insensitively
+              test: function (sValue) {
+                var o = sValue && sValue.toString().match(/\/Date\((\d+)\)\//i);
+                return (
+                  !!o &&
+                  new Date(parseInt(o[1], 10)).toISOString().split("T")[0] === oP.date
+                );
+              },
+            }),
+          );
+        }
+        if (sOrder) {
+          aFilters.push(new Filter("Aufnr", FilterOperator.Contains, sOrder));
+        }
+        if (sOper) {
+          aFilters.push(
+            new Filter({
+              and: false,
+              filters: [
+                new Filter("OperEmpid", FilterOperator.Contains, sOper),
+                new Filter("OperName", FilterOperator.Contains, sOper),
+              ],
+            }),
+          );
+        }
+        this.byId("reworkTable").getBinding("rows").filter(aFilters);
+      },
+
+      onClearFilter: function () {
+        this.byId("rwOrderInput").setValue("");
+        this.byId("rwOperatorInput").setValue("");
+        this._oPreset = null;
+        this._updatePresetStrip();
+        this.onApplyFilter();
+      },
+
+      _updatePresetStrip: function () {
+        var oStrip = this.byId("presetStrip");
+        var oP = this._oPreset;
+        oStrip.setVisible(!!oP);
+        if (oP) {
+          oStrip.setText(
+            "Filter pre-applied for job card " +
+              (oP.jobCard || oP.order) +
+              " (Order " + oP.order +
+              (oP.shift ? ", Shift " + oP.shift : "") +
+              (oP.date ? ", " + oP.date : "") +
+              "). Use Clear Filter to see all rework.",
+          );
+        }
+      },
+
+      // ── F4 value helps (GET /api/f4/rework_entry/:helpId) ───────────
+      onOrderValueHelp: function () {
+        this._openF4("orders_with_rework", "Select Order", "rwOrderInput");
+      },
+
+      onOperatorValueHelp: function () {
+        this._openF4("rework_operators", "Select Operator", "rwOperatorInput");
+      },
+
+      _openF4: function (sHelpId, sTitle, sInputId) {
+        var o = this._parseCookies();
+        var sUrl =
+          Base_url +
+          "/api/f4/rework_entry/" +
+          sHelpId +
+          "?empid=" + encodeURIComponent(o.employeeId) +
+          "&sesid=" + encodeURIComponent(o.sessionId) +
+          "&plant=" + encodeURIComponent(o.plant);
+
+        this.getView().setBusy(true);
+        $.ajax({
+          url: sUrl,
+          method: "GET",
+          headers: ngrokHeaders,
+          contentType: "application/json",
+          success: function (oResponse) {
+            // { values: [{ key, key2, text, info }] }
+            var aRows = ((oResponse && oResponse.values) || []).map(function (r) {
+              return {
+                key: String(r.key),
+                title: String(r.key),
+                description: [r.text, r.info].filter(Boolean).join(" · "),
+              };
+            });
+            this._showF4Dialog(sTitle, aRows, sInputId);
+          }.bind(this),
+          error: function () {
+            MessageBox.error("Failed to fetch " + sTitle.toLowerCase() + " list.");
+          },
+          complete: function () {
+            this.getView().setBusy(false);
+          }.bind(this),
+        });
+      },
+
+      _showF4Dialog: function (sTitle, aRows, sInputId) {
+        var that = this;
+        var oDialog = new sap.m.SelectDialog({
+          title: sTitle,
+          noDataText: "No data found",
+          items: {
+            path: "/items",
+            template: new sap.m.StandardListItem({
+              title: "{title}",
+              description: "{description}",
+              customData: [
+                new sap.ui.core.CustomData({ key: "f4key", value: "{key}" }),
+              ],
+            }),
+          },
+          search: function (oEvent) {
+            var sValue = oEvent.getParameter("value");
+            oEvent.getSource().getBinding("items").filter(
+              sValue
+                ? [
+                    new Filter({
+                      and: false,
+                      filters: ["title", "description"].map(function (sPath) {
+                        return new Filter(sPath, FilterOperator.Contains, sValue);
+                      }),
+                    }),
+                  ]
+                : [],
+            );
+          },
+          confirm: function (oEvent) {
+            var oItem = oEvent.getParameter("selectedItem");
+            if (oItem) {
+              that.byId(sInputId).setValue(oItem.data("f4key"));
+              that.onApplyFilter();
+            }
+          },
+          afterClose: function () {
+            oDialog.destroy();
+          },
+        });
+        oDialog.setModel(new JSONModel({ items: aRows }));
+        this.getView().addDependent(oDialog);
+        oDialog.open();
+      },
+
+      // ── Export (currently filtered rows) to Excel ───────────────────
+      onExportExcel: function () {
+        var oBinding = this.byId("reworkTable").getBinding("rows");
+        var aRows = oBinding
+          .getContexts(0, oBinding.getLength())
+          .map(function (oCtx) {
+            var o = oCtx.getObject();
+            return {
+              order: o.Aufnr,
+              operation: o.Vornr,
+              opDesc: o.Ltxa1,
+              lot: o.Prueflos,
+              shiftDate: this.formatODataDate(o.Shtdt),
+              shift: o.Shfid,
+              operatorId: o.OperEmpid,
+              operatorName: o.OperName,
+              qty: Number(o.RwkQty),
+              unit: o.Meins,
+              start: this.formatDateTime(o.StartDate, o.StartTime),
+              end: this.formatDateTime(o.EndDate, o.EndTime),
+              duration: o.DurationMin,
+              supvId: o.SupvEmpid,
+              supvName: o.SupvName,
+              created: this.formatDateTime(o.CreatedDate, o.CreatedTime),
+            };
+          }, this);
+        if (!aRows.length) {
+          MessageBox.information("No data to export.");
+          return;
+        }
+        var oSheet = new Spreadsheet({
+          workbook: {
+            columns: [
+              { label: "Order", property: "order" },
+              { label: "Operation", property: "operation" },
+              { label: "Op. Description", property: "opDesc" },
+              { label: "Inspection Lot", property: "lot" },
+              { label: "Shift Date", property: "shiftDate" },
+              { label: "Shift", property: "shift" },
+              { label: "Operator ID", property: "operatorId" },
+              { label: "Operator Name", property: "operatorName" },
+              { label: "Rework Qty", property: "qty", type: "Number" },
+              { label: "Unit", property: "unit" },
+              { label: "Start", property: "start" },
+              { label: "End", property: "end" },
+              { label: "Duration (min)", property: "duration", type: "Number" },
+              { label: "Supervisor ID", property: "supvId" },
+              { label: "Supervisor Name", property: "supvName" },
+              { label: "Created On", property: "created" },
+            ],
+          },
+          dataSource: aRows,
+          fileName: "Rework_Details.xlsx",
+        });
+        oSheet.build().finally(function () {
+          oSheet.destroy();
+        });
+      },
+
+      onNavBack: function () {
+        this.getOwnerComponent().getRouter().navTo("RouteView1");
+      },
+
+      onLogout: function () {
+        MessageBox.confirm("Are you sure you want to logout?", {
+          title: "Confirm Logout",
+          icon: MessageBox.Icon.WARNING,
+          actions: [MessageBox.Action.YES, MessageBox.Action.NO],
+          emphasizedAction: MessageBox.Action.YES,
+          onClose: function (sAction) {
+            if (sAction === MessageBox.Action.YES) {
+              ["employeeId", "sessionId", "plant"].forEach(function (sKey) {
+                document.cookie =
+                  sKey + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+              });
+              window.location.href = Login_Url;
+            }
+          },
+        });
+      },
+    });
+  },
+);

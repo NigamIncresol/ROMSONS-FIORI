@@ -1,0 +1,647 @@
+sap.ui.define(
+  [
+    "sap/ui/core/mvc/Controller",
+    "sap/m/MessageBox",
+    "sap/ui/model/json/JSONModel",
+    "sap/ui/core/HTML",
+    "sap/m/Dialog",
+    "sap/ui/core/Fragment",
+    "sap/ui/model/Filter",
+    "sap/ui/model/FilterOperator",
+    "sap/ui/export/Spreadsheet",
+  ],
+  (Controller, MessageBox, JSONModel, HTML, Dialog, Fragment, Filter, FilterOperator, Spreadsheet) => {
+    "use strict";
+
+    // TODO: point this at the login app for the environment.
+    const Login_Url = "http://localhost:9000/index.html";
+    // const Login_Url = "https://romsonsfiori.incresol.com/LoginApp";
+    // const Login_Url = "https://webapps.romsons.com/LoginApp/index.html";
+
+    const Base_url = "http://localhost:3000";
+    // const Base_url = "http://192.168.1.61:3000";
+    const ngrokHeaders = { "ngrok-skip-browser-warning": "69420" };
+
+    return Controller.extend("prodorderconfirmlistall.controller.View1", {
+      formatOrNA: function (vValue) {
+        return vValue === null || vValue === undefined || vValue === ""
+          ? "NA"
+          : vValue;
+      },
+
+      // "/Date(<ms>)/" -> "dd MMM yyyy"
+      formatODataDate: function (sDate) {
+        var oMatch = sDate && sDate.toString().match(/\/Date\((\d+)\)\//);
+        if (!oMatch) {
+          return sDate || "NA";
+        }
+        var oDate = new Date(parseInt(oMatch[1], 10));
+        var aM = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+        return (
+          String(oDate.getUTCDate()).padStart(2, "0") + " " +
+          aM[oDate.getUTCMonth()] + " " + oDate.getUTCFullYear()
+        );
+      },
+
+      // "PT12H20M51S" -> "12:20:51"
+      formatDuration: function (sDuration) {
+        var o = sDuration && sDuration.toString().match(/PT(\d+)H(\d+)M(\d+)S/);
+        return o ? o[1].padStart(2, "0") + ":" + o[2] + ":" + o[3] : "";
+      },
+
+      // ── Confirmations popup ─────────────────────────────────────────
+      onViewConfirmations: function (oEvent) {
+        var oCard = oEvent.getSource().getBindingContext("listModel").getObject();
+        var aRows = (oCard.npToConfirmation.results || [])
+          .slice()
+          .sort(function (x, y) {
+            return (x.counter || "").localeCompare(y.counter || "");
+          });
+        var oModel = new JSONModel({ jobCardNo: oCard.jobCardNo, rows: aRows });
+
+        if (!this._pConfDialog) {
+          this._pConfDialog = Fragment.load({
+            id: this.getView().getId(),
+            name: "prodorderconfirmlistall.view.ConfirmationDialog",
+            controller: this,
+          }).then(
+            function (oDialog) {
+              this.getView().addDependent(oDialog);
+              return oDialog;
+            }.bind(this),
+          );
+        }
+        this._pConfDialog.then(function (oDialog) {
+          oDialog.setModel(oModel, "confModel");
+          oDialog.open();
+        });
+      },
+
+      onViewOperatorYield: function (oEvent) {
+        var oConf = oEvent.getSource().getBindingContext("confModel").getObject();
+        var oModel = new JSONModel({
+          confirmationNo: oConf.confirmationNo,
+          counter: oConf.counter,
+          items: (oConf.npToItem && oConf.npToItem.results) || [],
+        });
+
+        if (!this._pYieldDialog) {
+          this._pYieldDialog = Fragment.load({
+            id: this.getView().getId() + "--yield",
+            name: "prodorderconfirmlistall.view.OperatorYieldDialog",
+            controller: this,
+          }).then(
+            function (oDialog) {
+              this.getView().addDependent(oDialog);
+              return oDialog;
+            }.bind(this),
+          );
+        }
+        this._pYieldDialog.then(function (oDialog) {
+          oDialog.setModel(oModel, "yieldModel");
+          oDialog.open();
+        });
+      },
+
+      onCloseOperatorYield: function () {
+        this._pYieldDialog.then(function (oDialog) {
+          oDialog.close();
+        });
+      },
+
+      onCloseConfirmations: function () {
+        this._pConfDialog.then(function (oDialog) {
+          oDialog.close();
+        });
+      },
+
+      // ── Order filter + free-text search (client side) ───────────────
+      onFilterChange: function () {
+        var sOrder = (this.byId("orderFilterInput").getValue() || "").trim();
+        var sQuery = (this.byId("searchField").getValue() || "").trim();
+        var sShift = (this.byId("shiftFilterInput").getValue() || "").trim();
+        var sDate = this._sFilterDate || "";
+        var aFilters = [];
+
+        if (sShift) {
+          aFilters.push(
+            new Filter("shiftId", FilterOperator.EQ, sShift.toUpperCase()),
+          );
+        }
+        if (sDate) {
+          aFilters.push(
+            new Filter({
+              path: "shiftDt",
+              test: function (sValue) {
+                // UI5 upper-cases string values before calling test(), so match case-insensitively
+                var o = sValue && sValue.toString().match(/\/Date\((\d+)\)\//i);
+                return (
+                  !!o &&
+                  new Date(parseInt(o[1], 10)).toISOString().split("T")[0] ===
+                    sDate
+                );
+              },
+            }),
+          );
+        }
+
+        if (sOrder) {
+          aFilters.push(
+            new Filter("order", FilterOperator.Contains, sOrder),
+          );
+        }
+        if (sQuery) {
+          aFilters.push(
+            new Filter({
+              and: false,
+              filters: [
+                "jobCardNo", "order", "shiftId", "Charg",
+                "houseDesc", "houseId", "assigOper", "plant",
+              ].map(function (sField) {
+                return new Filter(sField, FilterOperator.Contains, sQuery);
+              }),
+            }),
+          );
+        }
+        this.byId("orderTable").getBinding("rows").filter(aFilters);
+      },
+
+      // ── F4 value helps (GET /api/f4/:appId/:helpId) ─────────────────
+      onOrderValueHelp: function () {
+        this._openF4("orders_with_confirmations", "Select Order", function (sKey) {
+          this.byId("orderFilterInput").setValue(sKey);
+          this.onFilterChange();
+        });
+      },
+
+      onDateValueHelp: function () {
+        this._openF4(
+          "shift_dates_confirmations",
+          "Select Date",
+          function (sKey, sTitle) {
+            var rIso = /^\d{4}-\d{2}-\d{2}$/;
+            var sDate = this._normalizeF4Date(sKey);
+            if (!rIso.test(sDate)) {
+              sDate = this._normalizeF4Date(sTitle);
+            }
+            this._sFilterDate = sDate;
+            console.log("F4 date:", sKey, sTitle, "->", this._sFilterDate);
+            this.byId("dateFilterInput").setValue(this._sFilterDate);
+            this.onFilterChange();
+          },
+          true,
+        );
+      },
+
+      onShiftValueHelp: function () {
+        this._openF4("shifts", "Select Shift", function (sKey) {
+          this.byId("shiftFilterInput").setValue(sKey);
+          this.onFilterChange();
+        });
+      },
+
+      _openF4: function (sHelpId, sTitle, fnSelect, bTitleFromText) {
+        var o = this._getSessionParams();
+        var sUrl =
+          Base_url +
+          "/api/f4/order_conf_list/" +
+          sHelpId +
+          "?empid=" + encodeURIComponent(o.employeeId) +
+          "&sesid=" + encodeURIComponent(o.sessionId) +
+          "&plant=" + encodeURIComponent(o.plant);
+
+        this.getView().setBusy(true);
+        $.ajax({
+          url: sUrl,
+          method: "GET",
+          headers: ngrokHeaders,
+          contentType: "application/json",
+          success: function (oResponse) {
+            this._showF4Dialog(
+              sTitle,
+              this._mapF4Rows(oResponse, bTitleFromText),
+              fnSelect,
+            );
+          }.bind(this),
+          error: function () {
+            MessageBox.error("Failed to fetch " + sTitle.toLowerCase() + " list.");
+          },
+          complete: function () {
+            this.getView().setBusy(false);
+          }.bind(this),
+        });
+      },
+
+      // F4 response: { values: [{ key, key2, text, info }] }
+      _mapF4Rows: function (oResponse, bTitleFromText) {
+        return ((oResponse && oResponse.values) || []).map(function (oRow) {
+          var aDesc = bTitleFromText ? [oRow.info] : [oRow.text, oRow.info];
+          return {
+            key: String(oRow.key),
+            title: bTitleFromText ? oRow.text || oRow.key : String(oRow.key),
+            description: aDesc.filter(Boolean).join(" · "),
+          };
+        });
+      },
+
+      _normalizeF4Date: function (sValue) {
+        var sVal = String(sValue || "").trim();
+        var oOData = sVal.match(/\/Date\((\d+)\)\//);
+        if (oOData) {
+          return new Date(parseInt(oOData[1], 10)).toISOString().split("T")[0];
+        }
+        var oIso = sVal.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (oIso) {
+          return oIso[1] + "-" + oIso[2] + "-" + oIso[3];
+        }
+        var oDots = sVal.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+        if (oDots) {
+          return (
+            oDots[3] + "-" + oDots[2].padStart(2, "0") + "-" + oDots[1].padStart(2, "0")
+          );
+        }
+        var oText = sVal.match(/^(\d{1,2})[ -]([A-Za-z]{3})[a-z]*[ ,-]*(\d{4})$/);
+        if (oText) {
+          var iMonth = "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(oText[2].toLowerCase()) / 3 + 1;
+          if (iMonth % 1 === 0) {
+            return oText[3] + "-" + String(iMonth).padStart(2, "0") + "-" + oText[1].padStart(2, "0");
+          }
+        }
+        var oCompact = sVal.match(/^(\d{4})(\d{2})(\d{2})$/);
+        if (oCompact) {
+          return oCompact[1] + "-" + oCompact[2] + "-" + oCompact[3];
+        }
+        return sVal;
+      },
+
+      _showF4Dialog: function (sTitle, aRows, fnSelect) {
+        var that = this;
+        var oDialog = new sap.m.SelectDialog({
+          title: sTitle,
+          noDataText: "No data found",
+          items: {
+            path: "/items",
+            template: new sap.m.StandardListItem({
+              title: "{title}",
+              description: "{description}",
+              customData: [
+                new sap.ui.core.CustomData({ key: "f4key", value: "{key}" }),
+              ],
+            }),
+          },
+          search: function (oEvent) {
+            var sValue = oEvent.getParameter("value");
+            oEvent.getSource().getBinding("items").filter(
+              sValue
+                ? [
+                    new Filter({
+                      and: false,
+                      filters: ["title", "description"].map(function (sPath) {
+                        return new Filter(sPath, FilterOperator.Contains, sValue);
+                      }),
+                    }),
+                  ]
+                : [],
+            );
+          },
+          confirm: function (oEvent) {
+            var oItem = oEvent.getParameter("selectedItem");
+            if (oItem) {
+              fnSelect.call(that, oItem.data("f4key"), oItem.getTitle());
+            }
+          },
+          afterClose: function () {
+            oDialog.destroy();
+          },
+        });
+        oDialog.setModel(new JSONModel({ items: aRows }));
+        this.getView().addDependent(oDialog);
+        oDialog.open();
+      },
+
+      // ── Export (currently filtered rows) to Excel ───────────────────
+      onExportExcel: function () {
+        var oBinding = this.byId("orderTable").getBinding("rows");
+        var aRows = oBinding
+          .getContexts(0, oBinding.getLength())
+          .map(function (oCtx) {
+            var o = oCtx.getObject();
+            return {
+              jobCardNo: o.jobCardNo,
+              order: o.order,
+              date: this.formatODataDate(o.shiftDt),
+              shiftId: o.shiftId,
+              batch: this.formatOrNA(o.Charg),
+              house: o.houseDesc + " (" + o.houseId + ")",
+              assigOper: this.formatOrNA(o.assigOper),
+              plant: o.plant,
+              confirmations: (o.npToConfirmation.results || []).length,
+            };
+          }, this);
+        if (!aRows.length) {
+          MessageBox.information("No data to export.");
+          return;
+        }
+        var oSheet = new Spreadsheet({
+          workbook: {
+            columns: [
+              { label: "Job Card", property: "jobCardNo" },
+              { label: "Order", property: "order" },
+              { label: "Date", property: "date" },
+              { label: "Shift", property: "shiftId" },
+              { label: "Batch", property: "batch" },
+              { label: "House", property: "house" },
+              { label: "Assigned Op.", property: "assigOper" },
+              { label: "Plant", property: "plant" },
+              { label: "Confirmations", property: "confirmations", type: "Number" },
+            ],
+          },
+          dataSource: aRows,
+          fileName: "Job_Card_Confirmation_List.xlsx",
+        });
+        oSheet.build().finally(function () {
+          oSheet.destroy();
+        });
+      },
+
+      // If a job card is selected, rework opens pre-filtered to it.
+      onNavToRework: function () {
+        var oTable = this.byId("orderTable");
+        var iIdx = oTable.getSelectedIndex();
+        var oCtx = iIdx >= 0 ? oTable.getContextByIndex(iIdx) : null;
+        var oCard = oCtx && oCtx.getObject();
+        var oQuery;
+        if (oCard) {
+          var o = String(oCard.shiftDt).match(/\/Date\((\d+)\)\//i);
+          oQuery = {
+            order: oCard.order,
+            shift: oCard.shiftId,
+            date: o ? new Date(parseInt(o[1], 10)).toISOString().split("T")[0] : "",
+            jobCard: oCard.jobCardNo,
+          };
+        }
+        this.getOwnerComponent()
+          .getRouter()
+          .navTo("RouteRework", oQuery ? { query: oQuery } : {});
+      },
+
+      onClearFilter: function () {
+        this.byId("orderFilterInput").setValue("");
+        this.byId("searchField").setValue("");
+        this.byId("shiftFilterInput").setValue("");
+        this.byId("dateFilterInput").setValue("");
+        this._sFilterDate = "";
+        this.onFilterChange();
+      },
+
+      onInit: function () {
+        var oLogo = this.byId("appLogo");
+        if (oLogo) {
+          oLogo.setSrc(
+            sap.ui.require.toUrl("prodorderconfirmlistall/images/logoNew.svg"),
+          );
+        }
+
+        var bValid = this._enforceSession();
+        if (bValid) {
+          this._startSessionCheck();
+          this.getView().setModel(
+            new JSONModel({ items: [], busy: false }),
+            "listModel",
+          );
+          this._fetchOrderList();
+          var oCookies = this._parseCookies();
+          this.getView().setModel(
+            new JSONModel({
+              employeeId: oCookies["employeeId"],
+              plant: oCookies["plant"],
+            }),
+            "appModel",
+          );
+        }
+      },
+
+      // ── GET /api/productionconfirmation/prodorderconfirmlistall/:plant/:sessionId/:employeeId
+      _fetchOrderList: function () {
+        var o = this._getSessionParams();
+        var oModel = this.getView().getModel("listModel");
+        var sUrl =
+          Base_url +
+          "/api/productionconfirmation/prodorderconfirmlistall/" +
+          encodeURIComponent(o.plant) +
+          "/" +
+          encodeURIComponent(o.sessionId) +
+          "/" +
+          encodeURIComponent(o.employeeId);
+
+        oModel.setProperty("/busy", true);
+        $.ajax({
+          url: sUrl,
+          method: "GET",
+          headers: ngrokHeaders,
+          contentType: "application/json",
+          success: function (oResponse) {
+            var aItems = Array.isArray(oResponse)
+              ? oResponse
+              : (oResponse && (oResponse.results || oResponse.data)) || [];
+            console.log("Order confirm list:", aItems);
+            // Hide job cards that have no confirmation yet
+            aItems = aItems.filter(function (oItem) {
+              return (
+                oItem.npToConfirmation &&
+                (oItem.npToConfirmation.results || []).length > 0
+              );
+            });
+            oModel.setProperty("/items", aItems);
+            oModel.setProperty("/busy", false);
+          },
+          error: function (oErr) {
+            oModel.setProperty("/busy", false);
+            var sMsg =
+              (oErr.responseJSON &&
+                (oErr.responseJSON.message || oErr.responseJSON.error)) ||
+              "Failed to load order list.";
+            MessageBox.error(sMsg);
+          },
+        });
+      },
+
+      onExit: function () {
+        if (this._oSessionCheckTimer) {
+          clearInterval(this._oSessionCheckTimer);
+        }
+      },
+
+      // ── Cookie / session helpers ───────────────────────────────────
+      _parseCookies: function () {
+        return document.cookie.split(";").reduce(function (acc, s) {
+          var a = s.trim().split("=");
+          if (a.length >= 2) {
+            acc[decodeURIComponent(a[0])] = decodeURIComponent(
+              a.slice(1).join("="),
+            );
+          }
+          return acc;
+        }, {});
+      },
+
+      _getSessionParams: function () {
+        var oCookies = this._parseCookies();
+        return {
+          employeeId: oCookies["employeeId"],
+          plant: oCookies["plant"],
+          sessionId: oCookies["sessionId"],
+        };
+      },
+
+      // ── Session enforcement (redirects to login if cookies missing) ──
+      _enforceSession: function () {
+        var oCookies = this._parseCookies();
+        var aMissing = ["employeeId", "sessionId", "plant"].filter(
+          function (k) {
+            return !oCookies[k];
+          },
+        );
+        if (aMissing.length === 0) {
+          return true;
+        }
+
+        this.getView().setVisible(false);
+
+        if (!document.getElementById("unauthCSS")) {
+          var oStyle = document.createElement("style");
+          oStyle.id = "unauthCSS";
+          oStyle.textContent = [
+            ".unauthDialog{border-radius:16px!important;overflow:hidden!important;box-shadow:0 32px 80px rgba(0,0,0,.28)!important;border:none!important;}",
+            ".unauthDialog .sapMDialogFooter{display:none!important}",
+            ".unauthDialog .sapMDialogScroll{padding:0!important}",
+            ".unauth-body{display:flex;flex-direction:column;align-items:center;padding:48px 36px 44px;background:#ffffff;font-family:'72','72full',Arial,sans-serif;text-align:center;position:relative;overflow:hidden;}",
+            ".unauth-body::before{content:'';position:absolute;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,#a50000,#e00000,#ff4d4d);}",
+            ".unauth-body::after{content:'';position:absolute;top:-40px;right:-40px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(220,0,0,.06) 0%,transparent 70%);pointer-events:none;}",
+            ".unauth-icon-wrap{width:80px;height:80px;border-radius:50%;background:#fff0f0;border:2px solid rgba(187,0,0,.2);display:flex;align-items:center;justify-content:center;margin-bottom:24px;animation:unauthPulse 2.6s ease-in-out infinite;position:relative;z-index:1;}",
+            ".unauth-icon{font-size:34px;color:#bb0000;line-height:1;user-select:none}",
+            "@keyframes unauthPulse{0%,100%{box-shadow:0 0 0 0 rgba(187,0,0,.18)}50%{box-shadow:0 0 0 12px rgba(187,0,0,0)}}",
+            ".unauth-title{font-size:22px;font-weight:700;color:#aa0000;letter-spacing:-.4px;margin-bottom:10px;line-height:1.2;}",
+            ".unauth-subtitle{font-size:15px;font-weight:600;color:#333333;margin-bottom:10px;line-height:1.4;}",
+            ".unauth-hint{font-size:13px;color:#777777;line-height:1.6;max-width:260px;margin-top:4px;}",
+            ".unauth-divider{width:40px;height:3px;border-radius:2px;background:linear-gradient(90deg,#e00000,#ff6666);margin:20px auto 0;}",
+          ].join("");
+          document.head.appendChild(oStyle);
+        }
+
+        var oHTML = new HTML({
+          content:
+            "<div class='unauth-body'>" +
+            "<div class='unauth-icon-wrap'><div class='unauth-icon'>&#128274;</div></div>" +
+            "<div class='unauth-title'>Unauthorized</div>" +
+            "<div class='unauth-subtitle'>Invalid Login Session</div>" +
+            "<div class='unauth-hint'>Re-login to continue using the app</div>" +
+            "<div class='unauth-divider'></div>" +
+            "<a href='" +
+            Login_Url +
+            "' style='margin-top:24px;display:inline-block;padding:10px 28px;background:#e00000;color:#fff;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;letter-spacing:.3px;'>Go to Login</a>" +
+            "</div>",
+        });
+
+        var oDialog = new Dialog({
+          contentWidth: "360px",
+          showHeader: false,
+          resizable: false,
+          draggable: false,
+          escapeHandler: function (oPromise) {
+            oPromise.reject();
+          },
+          content: [oHTML],
+          afterOpen: function () {
+            oDialog.$().addClass("unauthDialog");
+          },
+        });
+
+        oDialog.open();
+        return false;
+      },
+
+      // ── Periodic session validity check ─────────────────────────────
+      _startSessionCheck: function () {
+        var that = this;
+
+        function getCookie(name) {
+          var value = "; " + document.cookie;
+          var parts = value.split("; " + name + "=");
+          if (parts.length === 2) {
+            return decodeURIComponent(parts.pop().split(";").shift());
+          }
+          return "";
+        }
+
+        // Snapshot the current user at session start
+        var sInitEmployeeId = getCookie("employeeId");
+        var sInitSessionId = getCookie("sessionId");
+
+        this._oSessionCheckTimer = setInterval(function () {
+          if (that._bSessionDialogOpen) return;
+
+          var sEmployeeId = getCookie("employeeId");
+          var sSessionId = getCookie("sessionId");
+
+          var bExpired = !sEmployeeId || !sSessionId;
+          var bUserChanged = !bExpired && sEmployeeId !== sInitEmployeeId;
+          var bSessionChanged =
+            !bExpired && !bUserChanged && sSessionId !== sInitSessionId;
+          var bMismatch = bUserChanged || bSessionChanged;
+
+          if (bExpired || bMismatch) {
+            that._bSessionDialogOpen = true;
+            clearInterval(that._oSessionCheckTimer);
+
+            if (bSessionChanged) {
+              MessageBox.warning("New session detected. Refresh to continue.", {
+                title: "Session Updated",
+                actions: ["Refresh"],
+                onClose: function () {
+                  that._bSessionDialogOpen = false;
+                  window.location.reload();
+                },
+              });
+            } else {
+              var sMsg = bUserChanged
+                ? "Another user has logged in. Please log in again."
+                : "Your session has expired. Please log in again.";
+
+              MessageBox.warning(sMsg, {
+                title: "Session Expired",
+                actions: [MessageBox.Action.OK],
+                onClose: function () {
+                  that._bSessionDialogOpen = false;
+                  window.location.href = Login_Url;
+                },
+              });
+            }
+          }
+        }, 20000);
+      },
+
+      // ── Logout ──────────────────────────────────────────────────────
+      onLogout: function () {
+        MessageBox.confirm("Are you sure you want to logout?", {
+          title: "Confirm Logout",
+          icon: MessageBox.Icon.WARNING,
+          actions: [MessageBox.Action.YES, MessageBox.Action.NO],
+          emphasizedAction: MessageBox.Action.YES,
+          onClose: function (sAction) {
+            if (sAction === MessageBox.Action.YES) {
+              if (this._oSessionCheckTimer) {
+                clearInterval(this._oSessionCheckTimer);
+              }
+              ["employeeId", "sessionId", "plant"].forEach(function (sKey) {
+                document.cookie =
+                  sKey + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+              });
+              window.location.href = Login_Url;
+            }
+          }.bind(this),
+        });
+      },
+    });
+  },
+);

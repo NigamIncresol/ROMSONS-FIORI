@@ -744,7 +744,7 @@ sap.ui.define(
       onValueHelpIssueLoc: function () {
         this._openValueHelp(
           "Issue Loc",
-          "storage_locations",
+          "issue_stores",
           "/filterIssueLoc",
         );
       },

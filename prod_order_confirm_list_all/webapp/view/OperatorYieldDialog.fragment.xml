@@ -1,0 +1,28 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+    <Dialog
+        title="Operator Yield - Conf. {yieldModel>/confirmationNo} / Counter {yieldModel>/counter}"
+        contentWidth="40rem"
+        resizable="true"
+        draggable="true"
+    >
+        <Table items="{yieldModel>/items}" noDataText="No data">
+            <columns>
+                <Column><Text text="Operator" /></Column>
+                <Column hAlign="End"><Text text="Yield" /></Column>
+                <Column><Text text="Unit" /></Column>
+            </columns>
+            <items>
+                <ColumnListItem>
+                    <cells>
+                        <Text text="{yieldModel>employeeId}" />
+                        <Text text="{yieldModel>yieldQty}" />
+                        <Text text="{yieldModel>unit}" />
+                    </cells>
+                </ColumnListItem>
+            </items>
+        </Table>
+        <endButton>
+            <Button text="Close" press=".onCloseOperatorYield" />
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

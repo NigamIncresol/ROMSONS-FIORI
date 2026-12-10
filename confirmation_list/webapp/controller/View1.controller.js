@@ -452,7 +452,7 @@ sap.ui.define(
       onValueHelpReservation: function () {
         this._openValueHelp(
           "Reservation No",
-          "reservations",
+          "reservations_received",
           "filterReservationNumber",
         );
       },

@@ -269,9 +269,19 @@
                     </GenericTile>
 
                     <GenericTile
-                        header="Order Confirmation List / GRN Post"
+                        header="GRN Post"
                         frameType="OneByOne"
                         press="onOpenOrderConfirmationList"
+                    >
+                        <TileContent>
+                            <ImageContent src="sap-icon://list" />
+                        </TileContent>
+                    </GenericTile>
+
+                    <GenericTile
+                        header="Job Card Confirmation List"
+                        frameType="OneByOne"
+                        press="onOpenJobCardConfirmationList"
                     >
                         <TileContent>
                             <ImageContent src="sap-icon://list" />

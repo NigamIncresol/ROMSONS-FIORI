@@ -52,6 +52,7 @@ sap.ui.define(
     const Production_Order_Confirmation_Url =
       "http://localhost:9014/index.html";
     const Order_Confirmation_List_Url = "http://localhost:9015/index.html";
+    const Job_Card_Confirmation_List_Url = "http://localhost:9023/index.html";
     const Transfer_Material_Url = "http://localhost:9019/index.html";
     const Stock_Report_Url = "http://localhost:9018/index.html";
     const Operator_Performance_Report_Url = "http://localhost:9020/index.html";
@@ -94,6 +95,8 @@ sap.ui.define(
     //   "https://romsonsfiori.incresol.com/ProductionOrderConfirmation/index.html";
     // const Order_Confirmation_List_Url =
     //   "https://romsonsfiori.incresol.com/OrderConfirmationList/index.html";
+    // const Job_Card_Confirmation_List_Url =
+    //   "https://romsonsfiori.incresol.com/JobCardConfirmationList/index.html";
     // const Transfer_Material_Url =
     //   "https://romsonsfiori.incresol.com/TransferMaterial/index.html";
     // const Stock_Report_Url =
@@ -139,6 +142,8 @@ sap.ui.define(
     //   "https://webapps.romsons.com/ProductionOrderConfirmation/index.html";
     // const Order_Confirmation_List_Url =
     //   "https://webapps.romsons.com/OrderConfirmationList/index.html";
+    // const Job_Card_Confirmation_List_Url =
+    //   "https://webapps.romsons.com/JobCardConfirmationList/index.html";
     // const Transfer_Material_Url =
     //   "https://webapps.romsons.com/TransferMaterial/index.html";
     // const Stock_Report_Url =
@@ -457,6 +462,13 @@ sap.ui.define(
       // =========================================================
       onOpenOrderConfirmationList: function () {
         window.open(Order_Confirmation_List_Url, "_blank");
+      },
+
+      // =========================================================
+      // Tile Press — Job Card Confirmation List
+      // =========================================================
+      onOpenJobCardConfirmationList: function () {
+        window.open(Job_Card_Confirmation_List_Url, "_blank");
       },
 
       // =========================================================

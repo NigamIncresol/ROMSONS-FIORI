@@ -824,7 +824,7 @@ sap.ui.define(
 
         var sUrl =
           Base_url +
-          "/api/f4/reservation_create/orders_released" +
+          "/api/f4/reservation_create/orders_for_reservation" +
           "?empid=" +
           encodeURIComponent(oCookies["employeeId"] || "") +
           "&sesid=" +

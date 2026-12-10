@@ -1,0 +1,205 @@
+<mvc:View
+    controllerName="prodorderconfirmlistall.controller.View1"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:table="sap.ui.table"
+>
+    <f:DynamicPage id="dynamicPage" class="pcPage" fitContent="true">
+        <f:title>
+            <f:DynamicPageTitle class="pcHeader">
+                <f:heading>
+                    <HBox alignItems="Center">
+                        <Image id="appLogo" height="36px" class="sapUiSmallMarginEnd pcLogoRounded" />
+                        <Title text="{i18n>title}" />
+                    </HBox>
+                </f:heading>
+                <f:actions>
+                    <ObjectStatus
+                        icon="sap-icon://employee"
+                        title="EMP ID"
+                        text="{appModel>/employeeId}"
+                        state="Indication20"
+                        inverted="true"
+                        class="sapUiSmallMarginEnd"
+                    />
+                    <ObjectStatus
+                        icon="sap-icon://factory"
+                        title="PLANT"
+                        text="{appModel>/plant}"
+                        state="Indication20"
+                        inverted="true"
+                        class="sapUiSmallMarginEnd"
+                    />
+                    <Button
+                        icon="sap-icon://action"
+                        text="Rework Details"
+                        type="Emphasized"
+                        press=".onNavToRework"
+                        class="sapUiTinyMarginEnd"
+                    />
+                    <Button icon="sap-icon://log" text="Logout" type="Negative" press="onLogout" />
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:header>
+            <f:DynamicPageHeader pinnable="true" class="pcHeader">
+                <HBox
+                    alignItems="End"
+                    wrap="Wrap"
+                    justifyContent="Start"
+                    width="100%"
+                    class="sapUiSmallMarginBegin sapUiSmallMarginEnd sapUiSmallMarginTop sapUiSmallMarginBottom pcChipRow"
+                >
+                    <VBox class="pcFilterField">
+                        <Label text="ORDER ID" class="pcSectionLabel" />
+                        <Input
+                            id="orderFilterInput"
+                            placeholder="Enter order ID"
+                            width="100%"
+                            showValueHelp="true"
+                            valueHelpRequest=".onOrderValueHelp"
+                            submit=".onFilterChange"
+                        />
+                    </VBox>
+                    <VBox class="pcFilterField">
+                        <Label text="DATE" class="pcSectionLabel" />
+                        <Input
+                            id="dateFilterInput"
+                            placeholder="Select date"
+                            width="100%"
+                            showValueHelp="true"
+                            valueHelpOnly="true"
+                            valueHelpRequest=".onDateValueHelp"
+                        />
+                    </VBox>
+                    <VBox class="pcFilterField">
+                        <Label text="SHIFT" class="pcSectionLabel" />
+                        <Input
+                            id="shiftFilterInput"
+                            placeholder="Enter shift ID"
+                            width="100%"
+                            showValueHelp="true"
+                            valueHelpRequest=".onShiftValueHelp"
+                            submit=".onFilterChange"
+                        />
+                    </VBox>
+                    <VBox class="pcFilterField">
+                        <Label text="SEARCH" class="pcSectionLabel" />
+                        <SearchField
+                            id="searchField"
+                            placeholder="Search job card, batch, house..."
+                            width="100%"
+                            search=".onFilterChange"
+                        />
+                    </VBox>
+                    <VBox class="pcFilterField pcFilterField--action">
+                        <Label text=" " class="pcSectionLabel" />
+                        <HBox width="100%">
+                            <Button text="Apply" type="Emphasized" icon="sap-icon://filter" press=".onFilterChange">
+                                <layoutData>
+                                    <FlexItemData growFactor="1" />
+                                </layoutData>
+                            </Button>
+                            <Button text="Clear Filter" type="Transparent" press=".onClearFilter" class="sapUiTinyMarginBegin">
+                                <layoutData>
+                                    <FlexItemData growFactor="1" />
+                                </layoutData>
+                            </Button>
+                        </HBox>
+                    </VBox>
+                </HBox>
+            </f:DynamicPageHeader>
+        </f:header>
+        <f:content>
+            <table:Table
+                id="orderTable"
+                rows="{listModel>/items}"
+                busy="{listModel>/busy}"
+                selectionMode="Single"
+                selectionBehavior="RowOnly"
+                visibleRowCountMode="Auto"
+                rowActionCount="0"
+                noData="No orders to display"
+                class="sapUiSmallMargin pcTable"
+            >
+                <table:extension>
+                    <OverflowToolbar>
+                        <Title text="Job Cards ({= ${listModel>/items}.length })" />
+                        <ToolbarSpacer />
+                        <Button
+                            icon="sap-icon://excel-attachment"
+                            text="Export as Excel"
+                            type="Emphasized"
+                            tooltip="Export to Excel"
+                            press=".onExportExcel"
+                        />
+                    </OverflowToolbar>
+                </table:extension>
+                <table:columns>
+                    <table:Column width="13rem" >
+                        <Label text="Job Card" />
+                        <table:template>
+                            <Text text="{listModel>jobCardNo}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="8rem" >
+                        <Label text="Order" />
+                        <table:template>
+                            <Text text="{listModel>order}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="8rem" >
+                        <Label text="Date" />
+                        <table:template>
+                            <Text text="{path: 'listModel>shiftDt', formatter: '.formatODataDate'}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="5rem" >
+                        <Label text="Shift" />
+                        <table:template>
+                            <Text text="{listModel>shiftId}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="9rem" >
+                        <Label text="Batch" />
+                        <table:template>
+                            <Text text="{path: 'listModel>Charg', formatter: '.formatOrNA'}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="14rem" >
+                        <Label text="House" />
+                        <table:template>
+                            <Text text="{listModel>houseDesc} ({listModel>houseId})" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="8rem" >
+                        <Label text="Assigned Op." />
+                        <table:template>
+                            <Text text="{path: 'listModel>assigOper', formatter: '.formatOrNA'}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="6rem" >
+                        <Label text="Plant" />
+                        <table:template>
+                            <Text text="{listModel>plant}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="9rem" hAlign="Center">
+                        <Label text="Confirmations" />
+                        <table:template>
+                            <Button
+                                icon="sap-icon://list"
+                                text="{= ${listModel>npToConfirmation/results}.length }"
+                                type="Emphasized"
+                                tooltip="View confirmations"
+                                enabled="{= ${listModel>npToConfirmation/results}.length > 0 }"
+                                press=".onViewConfirmations"
+                            />
+                        </table:template>
+                    </table:Column>
+                </table:columns>
+            </table:Table>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

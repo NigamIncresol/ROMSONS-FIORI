@@ -1031,7 +1031,7 @@ sap.ui.define(
       onReservationValueHelp: function () {
         this._openValueHelp(
           "Select Reservation",
-          "reservations",
+          "reservations_issued",
           "reservationNo",
         );
       },
@@ -1039,7 +1039,7 @@ sap.ui.define(
       onIssueLocValueHelp: function () {
         this._openValueHelp(
           "Select Issue Location",
-          "storage_locations",
+          "issue_stores",
           "issueLoc",
         );
       },

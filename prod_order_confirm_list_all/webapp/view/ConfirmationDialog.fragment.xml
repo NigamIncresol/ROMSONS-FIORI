@@ -1,0 +1,48 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+    <Dialog
+        title="Confirmations - {confModel>/jobCardNo}"
+        contentWidth="60rem"
+        contentHeight="50%"
+        resizable="true"
+        draggable="true"
+    >
+        <Table items="{confModel>/rows}" noDataText="No confirmations" sticky="ColumnHeaders">
+            <columns>
+                <Column width="9rem"><Text text="Conf. No" /></Column>
+                <Column><Text text="Counter" /></Column>
+                <Column><Text text="Operation" /></Column>
+                <Column><Text text="Posting Date" /></Column>
+                <Column><Text text="Confirmed By" /></Column>
+                <Column><Text text="Created" /></Column>
+                <Column><Text text="Status" /></Column>
+                <Column hAlign="Center"><Text text="Operator Yield" /></Column>
+            </columns>
+            <items>
+                <ColumnListItem>
+                    <cells>
+                        <Text text="{confModel>confirmationNo}" />
+                        <Text text="{confModel>counter}" />
+                        <Text text="{confModel>operation}" />
+                        <Text text="{path: 'confModel>postingDate', formatter: '.formatODataDate'}" />
+                        <Text text="{path: 'confModel>confirmationDoneBy', formatter: '.formatOrNA'}" />
+                        <Text text="{path: 'confModel>CreatedDate', formatter: '.formatODataDate'} {path: 'confModel>CreatedTime', formatter: '.formatDuration'}" />
+                        <ObjectStatus
+                            text="{= ${confModel>IsReversed} ? 'Reversed' : 'Confirmed' }"
+                            state="{= ${confModel>IsReversed} ? 'Error' : 'Success' }"
+                        />
+                        <Button
+                            icon="sap-icon://group"
+                            tooltip="Operator Yield"
+                            type="Emphasized"
+                            enabled="{= ${confModel>npToItem/results}.length > 0 }"
+                            press=".onViewOperatorYield"
+                        />
+                    </cells>
+                </ColumnListItem>
+            </items>
+        </Table>
+        <endButton>
+            <Button text="Close" press=".onCloseConfirmations" />
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

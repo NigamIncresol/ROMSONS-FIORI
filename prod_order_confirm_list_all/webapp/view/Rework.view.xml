@@ -1,0 +1,220 @@
+<mvc:View
+    controllerName="prodorderconfirmlistall.controller.Rework"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:table="sap.ui.table"
+>
+    <f:DynamicPage id="reworkPage" class="pcPage" fitContent="true">
+        <f:title>
+            <f:DynamicPageTitle class="pcHeader">
+                <f:heading>
+                    <HBox alignItems="Center">
+                        <Button
+                            icon="sap-icon://nav-back"
+                            type="Transparent"
+                            tooltip="Back"
+                            press=".onNavBack"
+                            class="sapUiSmallMarginEnd"
+                        />
+                        <Image id="reworkLogo" height="36px" class="sapUiSmallMarginEnd pcLogoRounded" />
+                        <Title text="Rework Details" />
+                    </HBox>
+                </f:heading>
+                <f:actions>
+                    <ObjectStatus
+                        icon="sap-icon://employee"
+                        title="EMP ID"
+                        text="{appModel>/employeeId}"
+                        state="Indication20"
+                        inverted="true"
+                        class="sapUiSmallMarginEnd"
+                    />
+                    <ObjectStatus
+                        icon="sap-icon://factory"
+                        title="PLANT"
+                        text="{appModel>/plant}"
+                        state="Indication20"
+                        inverted="true"
+                        class="sapUiSmallMarginEnd"
+                    />
+                    <Button icon="sap-icon://log" text="Logout" type="Negative" press=".onLogout" />
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:header>
+            <f:DynamicPageHeader pinnable="true" class="pcHeader">
+                <HBox
+                    alignItems="End"
+                    wrap="Wrap"
+                    justifyContent="Start"
+                    width="100%"
+                    class="sapUiSmallMarginBegin sapUiSmallMarginEnd sapUiSmallMarginTop sapUiSmallMarginBottom pcChipRow"
+                >
+                    <VBox class="pcFilterField">
+                        <Label text="ORDER ID" class="pcSectionLabel" />
+                        <Input
+                            id="rwOrderInput"
+                            placeholder="Enter order ID"
+                            width="100%"
+                            showValueHelp="true"
+                            valueHelpRequest=".onOrderValueHelp"
+                            submit=".onApplyFilter"
+                        />
+                    </VBox>
+                    <VBox class="pcFilterField">
+                        <Label text="OPERATOR" class="pcSectionLabel" />
+                        <Input
+                            id="rwOperatorInput"
+                            placeholder="Enter operator ID"
+                            width="100%"
+                            showValueHelp="true"
+                            valueHelpRequest=".onOperatorValueHelp"
+                            submit=".onApplyFilter"
+                        />
+                    </VBox>
+                    <VBox class="pcFilterField pcFilterField--action">
+                        <Label text=" " class="pcSectionLabel" />
+                        <HBox width="100%">
+                            <Button text="Apply" type="Emphasized" icon="sap-icon://filter" press=".onApplyFilter">
+                                <layoutData>
+                                    <FlexItemData growFactor="1" />
+                                </layoutData>
+                            </Button>
+                            <Button text="Clear Filter" type="Transparent" press=".onClearFilter" class="sapUiTinyMarginBegin">
+                                <layoutData>
+                                    <FlexItemData growFactor="1" />
+                                </layoutData>
+                            </Button>
+                        </HBox>
+                    </VBox>
+                </HBox>
+            </f:DynamicPageHeader>
+        </f:header>
+        <f:content>
+            <table:Table
+                id="reworkTable"
+                rows="{reworkModel>/items}"
+                busy="{reworkModel>/busy}"
+                selectionMode="None"
+                visibleRowCountMode="Auto"
+                noData="No rework details to display"
+                class="sapUiSmallMargin"
+            >
+                <table:extension>
+                    <OverflowToolbar>
+                        <Title text="Saved Rework ({= ${reworkModel>/items}.length })" />
+                        <ToolbarSpacer />
+                        <Button
+                            icon="sap-icon://excel-attachment"
+                            text="Export as Excel"
+                            type="Emphasized"
+                            tooltip="Export to Excel"
+                            press=".onExportExcel"
+                        />
+                    </OverflowToolbar>
+                    <MessageStrip
+                        id="presetStrip"
+                        visible="false"
+                        type="Information"
+                        showIcon="true"
+                        showCloseButton="false"
+                        class="sapUiTinyMargin"
+                    />
+                </table:extension>
+                <table:columns>
+                    <table:Column width="8rem">
+                        <Label text="Order" />
+                        <table:template>
+                            <Text text="{reworkModel>Aufnr}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="7rem">
+                        <Label text="Operation" />
+                        <table:template>
+                            <Text text="{reworkModel>Vornr}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="12rem">
+                        <Label text="Op. Description" />
+                        <table:template>
+                            <Text text="{reworkModel>Ltxa1}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="10rem">
+                        <Label text="Inspection Lot" />
+                        <table:template>
+                            <Text text="{reworkModel>Prueflos}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="8rem">
+                        <Label text="Shift Date" />
+                        <table:template>
+                            <Text text="{path: 'reworkModel>Shtdt', formatter: '.formatODataDate'}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="5rem">
+                        <Label text="Shift" />
+                        <table:template>
+                            <Text text="{reworkModel>Shfid}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="8rem">
+                        <Label text="Operator ID" />
+                        <table:template>
+                            <Text text="{reworkModel>OperEmpid}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="12rem">
+                        <Label text="Operator Name" />
+                        <table:template>
+                            <Text text="{reworkModel>OperName}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="7rem">
+                        <Label text="Rework Qty" />
+                        <table:template>
+                            <Text text="{reworkModel>RwkQty} {reworkModel>Meins}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="11rem">
+                        <Label text="Start" />
+                        <table:template>
+                            <Text text="{parts: ['reworkModel>StartDate', 'reworkModel>StartTime'], formatter: '.formatDateTime'}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="11rem">
+                        <Label text="End" />
+                        <table:template>
+                            <Text text="{parts: ['reworkModel>EndDate', 'reworkModel>EndTime'], formatter: '.formatDateTime'}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="8rem">
+                        <Label text="Duration (min)" />
+                        <table:template>
+                            <Text text="{reworkModel>DurationMin}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="8rem">
+                        <Label text="Supervisor ID" />
+                        <table:template>
+                            <Text text="{reworkModel>SupvEmpid}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="12rem">
+                        <Label text="Supervisor Name" />
+                        <table:template>
+                            <Text text="{reworkModel>SupvName}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                    <table:Column width="11rem">
+                        <Label text="Created On" />
+                        <table:template>
+                            <Text text="{parts: ['reworkModel>CreatedDate', 'reworkModel>CreatedTime'], formatter: '.formatDateTime'}" wrapping="false" />
+                        </table:template>
+                    </table:Column>
+                </table:columns>
+            </table:Table>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>
