@@ -282,26 +282,27 @@ body,
     color: #0d6b5e !important;
 }
 /* ═══════════════════════════════════════
-   LAUNCHPAD PAGE — Header only
+   LAUNCHPAD PAGE — Fiori Shell style
 ═══════════════════════════════════════ */
 
-/* ── Header ── */
+/* ── Shell Header — original green tint ── */
 .launchpadPage .sapFDynamicPageTitle {
     background: #eaf6ef !important;
     border-bottom: 1px solid #e4e6ea !important;
     box-shadow: 0 1px 6px rgba(0, 0, 0, 0.07) !important;
-    padding: 8px 16px !important;
-    min-height: unset !important;
+    padding: 0 20px !important;
+    min-height: 44px !important;
 }
 
 .launchpadPage .sapFDynamicPageTitleMain,
 .launchpadPage .sapFDynamicPageTitleRow {
     padding: 0 !important;
-    min-height: unset !important;
+    min-height: 44px !important;
     flex-wrap: nowrap !important;
+    align-items: center !important;
 }
 
-/* Prevent horizontal overflow on all screen sizes */
+/* Prevent horizontal overflow */
 .launchpadPage .sapFDynamicPage,
 .launchpadPage .sapFDynamicPageContentWrapper,
 .launchpadPage .sapFDynamicPageContent {
@@ -309,41 +310,56 @@ body,
     max-width: 100vw !important;
 }
 
-/* Mobile: shrink header items */
+/* Mobile: shrink header */
 @media (max-width: 480px) {
     .launchpadPage .sapFDynamicPageTitle {
-        padding: 6px 10px !important;
+        padding: 0 10px !important;
+        min-height: 40px !important;
     }
     .launchpadPage .oaLogoRounded.sapMImg img {
-        max-height: 28px !important;
+        max-height: 26px !important;
     }
     .launchpadPage .sapFDynamicPageTitleH {
         font-size: 0.85rem !important;
     }
-
 }
 
 /* Remove DynamicPage default top space */
 .launchpadPage .sapFDynamicPageContentWrapper {
     padding-top: 0 !important;
 }
-
 .launchpadPage .sapFDynamicPageContent {
     padding-top: 0 !important;
 }
 
-/* ── Tile layout ── */
+/* ── Content body ── */
 .launchpadBody {
-    padding: 24px !important;
+    padding: 20px 24px 32px !important;
     align-self: flex-start !important;
     width: 100% !important;
     box-sizing: border-box !important;
 }
 
+/* ── Section group title ── */
+.launchpadGroupTitle.sapMLabel {
+    display: block !important;
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+    color: #1a1f2e !important;
+    margin-top: 20px !important;
+    margin-bottom: 8px !important;
+    padding-bottom: 6px !important;
+    border-bottom: 2px solid #d0d8de !important;
+    width: 100% !important;
+}
+
+/* ── Tile grid ── */
 .launchpadTileGrid.sapMHBox {
     display: grid !important;
     grid-template-columns: repeat(6, 1fr) !important;
-    gap: 12px !important;
+    gap: 14px !important;
     flex-wrap: unset !important;
     align-items: unset !important;
 }
@@ -352,44 +368,75 @@ body,
     width: 100% !important;
     max-width: unset !important;
     min-width: unset !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.10), 0 0 1px rgba(0,0,0,0.06) !important;
+    border: 1px solid #e8eaed !important;
+    transition: box-shadow 0.15s ease, transform 0.15s ease !important;
+}
+
+.launchpadTileGrid .sapMGT:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,0.14), 0 1px 4px rgba(0,0,0,0.10) !important;
+    transform: translateY(-2px) !important;
+    border-color: #b0b8c0 !important;
+}
+
+/* Tile icon — default SAP color */
+.launchpadTileGrid .sapMGT .sapMGTImgCont .sapUiIcon {
+    font-size: 2rem !important;
+}
+
+/* Tile header text */
+.launchpadTileGrid .sapMGTHdrTxt {
+    font-weight: 600 !important;
+    font-size: 0.82rem !important;
+    color: #32363a !important;
+    line-height: 1.3 !important;
 }
 
 @media (max-width: 1024px) {
+    .launchpadTileGrid.sapMHBox {
+        grid-template-columns: repeat(4, 1fr) !important;
+    }
+}
+
+@media (max-width: 768px) {
     .launchpadTileGrid.sapMHBox {
         grid-template-columns: repeat(3, 1fr) !important;
     }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 480px) {
     .launchpadTileGrid.sapMHBox {
         grid-template-columns: repeat(2, 1fr) !important;
     }
 }
 
+/* ── Logo ── */
 .oaLogoRounded.sapMImg,
 .oaLogoRounded.sapMImg img {
-    border-radius: 8px !important;
+    border-radius: 6px !important;
     overflow: hidden !important;
     display: block !important;
 }
 
+/* ── Logout button ── */
 .launchpadLogoutBtn.sapMBtn {
     border-radius: 8px !important;
     font-size: 0.8rem !important;
 }
 
-/* EMP ID badge — pill style, clickable */
+/* ── EMP ID badge — gray pill ── */
 .headerBadgeBtn.sapMBtn .sapMBtnInner {
     background: rgb(232, 232, 232) !important;
     color: rgb(0, 0, 0) !important;
     border-color: rgb(192, 192, 192) !important;
+    border-radius: 20px !important;
     opacity: 1 !important;
 }
-
 .headerBadgeBtn.sapMBtn .sapUiIcon {
     color: rgb(0, 0, 0) !important;
 }
-
 .headerBadgeBtn.sapMBtn:hover .sapMBtnInner {
     background: rgb(210, 210, 210) !important;
 }
@@ -397,7 +444,6 @@ body,
 
 /* ── Mobile responsiveness for login/forgot/reset pages ── */
 @media (max-width: 600px) {
-    /* Prevent horizontal overflow on the page shell */
     body,
     html,
     .sapMPage,
@@ -408,7 +454,6 @@ body,
         max-width: 100vw !important;
     }
 
-    /* Center card on small screens, remove desktop right-margin */
     .loginPageBackground,
     .loginPageBackground .sapMPageBg,
     .loginPageBackground.sapMPage {
@@ -416,7 +461,6 @@ body,
         justify-content: center !important;
     }
 
-    /* Shrink and center the card */
     .loginCardBox {
         margin-right: 0 !important;
         width: 92vw !important;
@@ -424,7 +468,6 @@ body,
         padding: 20px 16px 16px 16px !important;
     }
 
-    /* Forgot password email row: stack input + button */
     .FloginCard .emailRow.sapMHBox,
     .loginCardBox .emailRow.sapMHBox {
         flex-wrap: wrap !important;
@@ -439,19 +482,6 @@ body,
     min-width: 0 !important;
 }
 
-/* ── Tile group section title ── */
-.launchpadGroupTitle.sapMLabel {
-    display: block !important;
-    font-size: 1rem !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.04em !important;
-    text-transform: uppercase !important;
-    color: #1a1f2e !important;
-    margin-top: 8px !important;
-    margin-bottom: 10px !important;
-    padding-bottom: 8px !important;
-}
-
 /* ── Password hint single line ── */
 .pwdHintMsg.sapMText {
     font-size: 0.7rem !important;
@@ -463,10 +493,4 @@ body,
 
 .pwdHintMsg.sapMText.pass {
     color: #0d6b5e !important;
-}
-
-/* placeholder to avoid broken reference */
-.launchpadTileGrid .sapMGTHdrTxt {
-    font-weight: 600 !important;
-    font-size: 0.85rem !important;
 }
