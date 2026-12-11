@@ -1,0 +1,191 @@
+<mvc:View
+    controllerName="materialdocumentlist.controller.View1"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:t="sap.ui.table"
+    xmlns:rm="sap.ui.table.rowmodes"
+    xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1"
+>
+    <f:DynamicPage
+        id="dynamicPage"
+        fitContent="false"
+        toggleHeaderOnTitleClick="true"
+        busyIndicatorDelay="0"
+    >
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <HBox alignItems="Center">
+                        <Image
+                            id="logoImage"
+                            height="36px"
+                            class="sapUiSmallMarginEnd logoRounded"
+                        />
+                        <Title text="{i18n>title}" />
+                    </HBox>
+                </f:heading>
+                <f:actions>
+                    <ObjectStatus
+                        icon="sap-icon://employee"
+                        title="EMP ID"
+                        text="{appModel>/employeeId}"
+                        state="Indication20"
+                        inverted="true"
+                        class="sapUiSmallMarginEnd"
+                    />
+                    <ObjectStatus
+                        icon="sap-icon://factory"
+                        title="PLANT"
+                        text="{appModel>/plant}"
+                        state="Indication20"
+                        inverted="true"
+                        class="sapUiSmallMarginEnd"
+                    />
+                    <Button
+                        icon="sap-icon://log"
+                        text="Logout"
+                        type="Negative"
+                        press=".onLogout"
+                    />
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <VBox width="100%">
+                    <FlexBox wrap="Wrap" alignItems="End" class="gmFilterBar">
+                        <VBox class="gmFilterItem">
+                            <Label text="Material" labelFor="fMATNR" />
+                            <Input id="fMATNR" value="{filterModel>/MATNR}" showValueHelp="true"
+                                valueHelpRequest=".onValueHelp" app:field="MATNR" submit=".onApply" />
+                        </VBox>
+                        <VBox class="gmFilterItem">
+                            <Label text="Plant" labelFor="fWERKS" />
+                            <Input id="fWERKS" value="{filterModel>/WERKS}" showValueHelp="true"
+                                valueHelpRequest=".onValueHelp" app:field="WERKS" submit=".onApply" />
+                        </VBox>
+                        <VBox class="gmFilterItem">
+                            <Label text="Storage Location" labelFor="fLGORT" />
+                            <Input id="fLGORT" value="{filterModel>/LGORT}" showValueHelp="true"
+                                valueHelpRequest=".onValueHelp" app:field="LGORT" submit=".onApply" />
+                        </VBox>
+                        <VBox class="gmFilterItem">
+                            <Label text="Batch" labelFor="fCHARG" />
+                            <Input id="fCHARG" value="{filterModel>/CHARG}" showValueHelp="true"
+                                valueHelpRequest=".onValueHelp" app:field="CHARG" submit=".onApply" />
+                        </VBox>
+                        <VBox class="gmFilterItem">
+                            <Label text="Vendor" labelFor="fLIFNR" />
+                            <Input id="fLIFNR" value="{filterModel>/LIFNR}" showValueHelp="true"
+                                valueHelpRequest=".onValueHelp" app:field="LIFNR" submit=".onApply" />
+                        </VBox>
+                        <VBox class="gmFilterItem">
+                            <Label text="Customer" labelFor="fKUNNR" />
+                            <Input id="fKUNNR" value="{filterModel>/KUNNR}" showValueHelp="true"
+                                valueHelpRequest=".onValueHelp" app:field="KUNNR" submit=".onApply" />
+                        </VBox>
+                        <VBox class="gmFilterItem">
+                            <Label text="Movement Type" labelFor="fBWART" />
+                            <Input id="fBWART" value="{filterModel>/BWART}" showValueHelp="true"
+                                valueHelpRequest=".onValueHelp" app:field="BWART" submit=".onApply" />
+                        </VBox>
+                        <VBox class="gmFilterItem">
+                            <Label text="Special Stock" labelFor="fSOBKZ" />
+                            <Input id="fSOBKZ" value="{filterModel>/SOBKZ}" showValueHelp="true"
+                                valueHelpRequest=".onValueHelp" app:field="SOBKZ" submit=".onApply" />
+                        </VBox>
+                        <VBox class="gmFilterItem">
+                            <Label text="Order" labelFor="fAUFNR" />
+                            <Input id="fAUFNR" value="{filterModel>/AUFNR}" showValueHelp="true"
+                                valueHelpRequest=".onValueHelp" app:field="AUFNR" submit=".onApply" />
+                        </VBox>
+                        <VBox class="gmFilterItem">
+                            <Label text="Transaction Type" labelFor="fVGART" />
+                            <Input id="fVGART" value="{filterModel>/VGART}" showValueHelp="true"
+                                valueHelpRequest=".onValueHelp" app:field="VGART" submit=".onApply" />
+                        </VBox>
+                        <VBox class="gmFilterItem">
+                            <Label text="Posting Date" labelFor="fBUDAT" />
+                            <DateRangeSelection id="fBUDAT"
+                                dateValue="{filterModel>/BUDAT_FROM}"
+                                secondDateValue="{filterModel>/BUDAT_TO}"
+                                displayFormat="dd.MM.yyyy" />
+                        </VBox>
+                        <VBox class="gmFilterItem">
+                            <Label text="Reference" labelFor="fXBLNR" />
+                            <Input id="fXBLNR" value="{filterModel>/XBLNR}" submit=".onApply" />
+                        </VBox>
+                        <HBox class="gmFilterItem gmFilterActions" justifyContent="End">
+                            <Button text="Clear" icon="sap-icon://clear-filter"
+                                press=".onClearFilters" class="sapUiTinyMarginEnd" />
+                            <Button text="Apply" type="Emphasized" press=".onApply" />
+                        </HBox>
+                    </FlexBox>
+                </VBox>
+            </f:DynamicPageHeader>
+        </f:header>
+
+        <f:content>
+            <VBox class="sapUiSmallMargin">
+                <MessageStrip
+                    text="{gmModel>/summaryText}"
+                    type="Information"
+                    showIcon="true"
+                    class="sapUiSmallMarginBottom"
+                />
+                <HBox justifyContent="End" class="sapUiTinyMarginBottom" visible="{gmModel>/loaded}">
+                    <Button
+                        icon="sap-icon://excel-attachment"
+                        text="Export as Excel"
+                        type="Emphasized"
+                        press=".onExport"
+                    />
+                </HBox>
+                <t:Table
+                    id="gmTable"
+                    visible="{gmModel>/loaded}"
+                    rows="{gmModel>/items}"
+                    selectionMode="None"
+                    alternateRowColors="true"
+                    enableColumnReordering="true"
+                    noData="No material documents found."
+                    class="gmTable"
+                >
+                    <t:rowMode>
+                        <rm:Interactive rowCount="13" />
+                    </t:rowMode>
+                </t:Table>
+                <HBox
+                    justifyContent="Center"
+                    alignItems="Center"
+                    class="sapUiSmallMarginTop"
+                    visible="{gmModel>/showPager}"
+                >
+                    <Button
+                        icon="sap-icon://close-command-field"
+                        tooltip="First page"
+                        enabled="{gmModel>/hasPrev}"
+                        press=".onFirstPage"
+                        class="sapUiTinyMarginEnd"
+                    />
+                    <Button
+                        text="Previous"
+                        icon="sap-icon://navigation-left-arrow"
+                        enabled="{gmModel>/hasPrev}"
+                        press=".onPrevPage"
+                    />
+                    <Text text="{gmModel>/pageText}" class="sapUiSmallMarginBeginEnd" />
+                    <Button
+                        text="Next"
+                        icon="sap-icon://navigation-right-arrow"
+                        iconFirst="false"
+                        enabled="{gmModel>/hasNext}"
+                        press=".onNextPage"
+                    />
+                </HBox>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

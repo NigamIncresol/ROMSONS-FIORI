@@ -335,6 +335,16 @@
                             <ImageContent src="sap-icon://document-text" />
                         </TileContent>
                     </GenericTile>
+
+                    <GenericTile
+                        header="Material Document List"
+                        frameType="OneByOne"
+                        press="onOpenMaterialDocumentList"
+                    >
+                        <TileContent>
+                            <ImageContent src="sap-icon://list" />
+                        </TileContent>
+                    </GenericTile>
                 </HBox>
 
             </VBox>

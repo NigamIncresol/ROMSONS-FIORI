@@ -1,0 +1,38 @@
+/* ── DynamicPage title and header background ── */
+.sapFDynamicPageTitle,
+.sapFDynamicPageHeader {
+    background-color: #eaf6ef !important;
+}
+
+/* ── Logo ── */
+.logoRounded {
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+/* ── Header filter bar ── */
+.gmFilterBar {
+    gap: 0.5rem 1rem;
+}
+
+.gmFilterItem {
+    width: 13rem;
+}
+
+.gmFilterActions {
+    width: auto;
+    padding-bottom: 0.25rem;
+}
+
+/* ── Goods movement table ── */
+.gmTable {
+    border: 1px solid #e0e0e0;
+    border-radius: 6px 6px 0 0;
+    overflow: hidden;
+}
+
+html body .gmTable,
+html body .gmTable .sapMText,
+html body .gmTable .sapUiTableCell {
+    font-size: 12px !important;
+}

@@ -1,0 +1,900 @@
+sap.ui.define(
+  [
+    "sap/ui/core/mvc/Controller",
+    "sap/ui/model/json/JSONModel",
+    "sap/m/Dialog",
+    "sap/m/Button",
+    "sap/m/Text",
+    "sap/ui/core/HTML",
+    "sap/m/MessageBox",
+    "sap/m/MessageToast",
+    "sap/m/List",
+    "sap/m/StandardListItem",
+    "sap/m/SearchField",
+    "sap/ui/table/Column",
+    "sap/m/ObjectNumber",
+  ],
+  function (
+    Controller,
+    JSONModel,
+    Dialog,
+    Button,
+    Text,
+    HTML,
+    MessageBox,
+    MessageToast,
+    List,
+    StandardListItem,
+    SearchField,
+    UiColumn,
+    ObjectNumber,
+  ) {
+    "use strict";
+
+    const Base_url = "http://localhost:3000";
+    // const Base_url = "http://192.168.1.61:3000";
+
+    const ngrokHeaders = { "ngrok-skip-browser-warning": "69420" };
+
+    //Localhost Urls
+    const Login_Url = "http://localhost:9000/index.html";
+
+    //Internal Urls
+    // const Login_Url = "https://romsonsfiori.incresol.com/LoginApp/index.html";
+
+    // Production URLs
+    // const Login_Url = "https://webapps.romsons.com/LoginApp/index.html";
+
+    // Value help (F4) app id: GET /api/f4/:appId/:helpId
+    const F4_APP_ID = "material_doc_list";
+    const F4_PAGE_SIZE = 50;
+
+    // Header filters with value help.
+    // bundle: true  -> small list, loaded once and cached for the session
+    // bundle: false -> large list, loaded page by page (top/skip + Load More)
+    const F4_FIELDS = {
+      MATNR: { label: "Material", helpId: "materials", bundle: false },
+      WERKS: { label: "Plant", helpId: "plants", bundle: true },
+      LGORT: { label: "Storage Location", helpId: "storage_locations", bundle: true },
+      CHARG: { label: "Batch", helpId: "plant_batches", bundle: false },
+      LIFNR: { label: "Vendor", helpId: "vendors", bundle: false },
+      KUNNR: { label: "Customer", helpId: "customers", bundle: false },
+      BWART: { label: "Movement Type", helpId: "movement_types", bundle: false },
+      SOBKZ: { label: "Special Stock", helpId: "special_stocks", bundle: true },
+      AUFNR: { label: "Order", helpId: "plant_orders", bundle: false },
+      VGART: { label: "Transaction Type", helpId: "transaction_types", bundle: true },
+    };
+
+    // All header filter fields (incl. Posting Date range and Reference)
+    const EMPTY_FILTERS = {
+      MATNR: "",
+      WERKS: "",
+      LGORT: "",
+      CHARG: "",
+      LIFNR: "",
+      KUNNR: "",
+      BWART: "",
+      SOBKZ: "",
+      AUFNR: "",
+      VGART: "",
+      BUDAT_FROM: null,
+      BUDAT_TO: null,
+      XBLNR: "",
+    };
+
+    // Goods movements: GET /api/materials/zmb51/:employeeId/:sessionId
+    const PAGE_SIZE = 100;
+
+    // Header filter field -> OData property used in $filter
+    const ODATA_FIELDS = {
+      MATNR: "Matnr",
+      WERKS: "Werks",
+      LGORT: "Lgort",
+      CHARG: "Charg",
+      LIFNR: "Lifnr",
+      KUNNR: "Kunnr",
+      BWART: "Bwart",
+      SOBKZ: "Sobkz",
+      AUFNR: "Aufnr",
+      VGART: "Vgart",
+      XBLNR: "Xblnr",
+    };
+
+    // ZMB51 table columns (order = display order).
+    // type: "date" -> /Date(ms)/ shown as DD.MM.YYYY (sorted by date)
+    //       "time" -> PT..H..M..S shown as HH:MM:SS
+    //       "qty" / "amount" -> numeric, right aligned, negatives in red
+    const COLUMNS = [
+      { key: "Mblnr", label: "Material Document", width: "9rem" },
+      { key: "Mjahr", label: "Doc Year", width: "5rem" },
+      { key: "Zeile", label: "Item", width: "4rem" },
+      { key: "Budat", label: "Posting Date", width: "7rem", type: "date" },
+      { key: "Bwart", label: "Movement Type", width: "6rem" },
+      { key: "Btext", label: "Movement Type Text", width: "11rem" },
+      { key: "Shkzg", label: "Debit / Credit", width: "6rem" },
+      { key: "Matnr", label: "Material", width: "10rem" },
+      { key: "Maktx", label: "Material Description", width: "15rem" },
+      { key: "Matkl", label: "Material Group", width: "6rem" },
+      { key: "Wgbez", label: "Material Group Desc.", width: "9rem" },
+      { key: "Werks", label: "Plant", width: "5rem" },
+      { key: "Name1", label: "Plant Name", width: "8rem" },
+      { key: "Lgort", label: "Storage Location", width: "6rem" },
+      { key: "Charg", label: "Batch", width: "7rem" },
+      { key: "Hsdat", label: "Mfg. Date", width: "7rem", type: "date" },
+      { key: "Vfdat", label: "Expiry Date", width: "7rem", type: "date" },
+      { key: "Sobkz", label: "Special Stock", width: "5rem" },
+      { key: "Erfmg", label: "Qty in Unit of Entry", width: "8rem", type: "qty" },
+      { key: "Erfme", label: "Unit of Entry", width: "5rem" },
+      { key: "Menge", label: "Quantity", width: "7rem", type: "qty" },
+      { key: "Meins", label: "Base Unit", width: "5rem" },
+      { key: "Dmbtr", label: "Amount in LC", width: "8rem", type: "amount" },
+      { key: "Waers", label: "Currency", width: "5rem" },
+      { key: "Aufnr", label: "Order", width: "7rem" },
+      { key: "Rsnum", label: "Reservation", width: "7rem" },
+      { key: "Rspos", label: "Res. Item", width: "5rem" },
+      { key: "Ebeln", label: "Purchase Order", width: "8rem" },
+      { key: "Ebelp", label: "PO Item", width: "5rem" },
+      { key: "Lifnr", label: "Vendor", width: "7rem" },
+      { key: "Kunnr", label: "Customer", width: "7rem" },
+      { key: "Kostl", label: "Cost Center", width: "7rem" },
+      { key: "Vgart", label: "Transaction Type", width: "6rem" },
+      { key: "Xblnr", label: "Reference", width: "8rem" },
+      { key: "Bktxt", label: "Document Header Text", width: "10rem" },
+      { key: "Sgtxt", label: "Item Text", width: "10rem" },
+      { key: "Bldat", label: "Document Date", width: "7rem", type: "date" },
+      { key: "Cpudt", label: "Entry Date", width: "7rem", type: "date" },
+      { key: "Cputm", label: "Entry Time", width: "6rem", type: "time" },
+      { key: "Usnam", label: "User Name", width: "8rem" },
+      { key: "Bukrs", label: "Company Code", width: "5rem" },
+    ];
+
+    // SAP placeholder values ("0000", "00000000") shown as blank
+    const BLANK_IF_ZERO = ["Rsnum", "Rspos", "Ebelp"];
+
+    const DEBIT_CREDIT = { S: "Debit", H: "Credit" };
+
+    // Apply needs at least one of these (or a Posting Date) to be filled
+    const REQUIRED_FILTER_FIELDS = ["MATNR", "CHARG", "AUFNR", "XBLNR"];
+    const REQUIRED_FILTER_MSG =
+      "Enter a Posting Date, Material, Batch, Order or Reference";
+
+    return Controller.extend("materialdocumentlist.controller.View1", {
+      onInit: function () {
+        this.getView().attachAfterRendering(
+          function () {
+            this.byId("logoImage").setSrc(
+              sap.ui.require.toUrl("materialdocumentlist/images/logoNew.svg"),
+            );
+          }.bind(this),
+        );
+
+        this.getView().setModel(
+          new JSONModel({ employeeId: "", plant: "" }),
+          "appModel",
+        );
+
+        this.getView().setModel(
+          new JSONModel(Object.assign({}, EMPTY_FILTERS)),
+          "filterModel",
+        );
+        this._mF4Cache = {};
+        this._iPage = 0;
+
+        this.getView().setModel(
+          new JSONModel({
+            items: [],
+            loaded: false, // table is shown only after Apply has loaded data
+            hasPrev: false,
+            hasNext: false,
+            showPager: false,
+            pageText: "",
+            summaryText: REQUIRED_FILTER_MSG + " and click Apply.",
+          }),
+          "gmModel",
+        );
+        this.getView().getModel("gmModel").setSizeLimit(100000);
+        this._buildTable();
+
+        setTimeout(
+          function () {
+            var oCookies = this._parseCookies();
+            var oModel = this.getView().getModel("appModel");
+            oModel.setProperty("/employeeId", oCookies["employeeId"] || "");
+            oModel.setProperty("/plant", oCookies["plant"] || "");
+            this.getView()
+              .getModel("filterModel")
+              .setProperty("/WERKS", oCookies["plant"] || "");
+
+            if (this._enforceSession()) {
+              this._startSessionCheck();
+            }
+          }.bind(this),
+          300,
+        );
+      },
+
+      onExit: function () {
+        clearInterval(this._oSessionCheckTimer);
+      },
+
+      // ─────────────────────────────────────────────────────────────
+      // HEADER FILTERS
+      // ─────────────────────────────────────────────────────────────
+
+      /**
+       * Builds the OData $filter string from the header filters, e.g.
+       * Empid eq '9010' and Sesid eq '...' and Budat ge datetime'2026-12-01T00:00:00'
+       * and Budat le datetime'2026-12-11T00:00:00' and Bwart eq '261'
+       */
+      _buildODataFilter: function () {
+        var oData = this.getView().getModel("filterModel").getData();
+        var oCookies = this._parseCookies();
+        var q = function (v) {
+          return "'" + String(v).replace(/'/g, "''") + "'";
+        };
+        var p = function (n) {
+          return ("0" + n).slice(-2);
+        };
+        var toDateTime = function (d) {
+          return (
+            "datetime'" +
+            d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) +
+            "T00:00:00'"
+          );
+        };
+
+        var aParts = [
+          "Empid eq " + q(oCookies["employeeId"] || ""),
+          "Sesid eq " + q(oCookies["sessionId"] || ""),
+        ];
+        if (oData.BUDAT_FROM) {
+          aParts.push("Budat ge " + toDateTime(oData.BUDAT_FROM));
+          aParts.push(
+            "Budat le " + toDateTime(oData.BUDAT_TO || oData.BUDAT_FROM),
+          );
+        }
+        Object.keys(ODATA_FIELDS).forEach(function (k) {
+          var sVal = (oData[k] || "").trim();
+          if (sVal) {
+            aParts.push(ODATA_FIELDS[k] + " eq " + q(sVal));
+          }
+        });
+        return aParts.join(" and ");
+      },
+
+      onApply: function () {
+        var oData = this.getView().getModel("filterModel").getData();
+        // At least one key filter is required (Plant alone is not enough)
+        var bHasKeyFilter =
+          !!oData.BUDAT_FROM ||
+          REQUIRED_FILTER_FIELDS.some(function (k) {
+            return !!(oData[k] || "").trim();
+          });
+        if (!bHasKeyFilter) {
+          MessageBox.warning(REQUIRED_FILTER_MSG + ".", {
+            title: "Filter Required",
+          });
+          return;
+        }
+        if (oData.BUDAT_FROM && oData.BUDAT_TO && oData.BUDAT_TO < oData.BUDAT_FROM) {
+          MessageToast.show("Posting Date 'to' must not be before 'from'.");
+          return;
+        }
+        this._sODataFilter = this._buildODataFilter();
+        this._loadGoodsMovements(0);
+      },
+
+      // ── Pagination (PAGE_SIZE rows per page, server side via $top/$skip) ──
+      onFirstPage: function () {
+        this._loadGoodsMovements(0);
+      },
+
+      onPrevPage: function () {
+        if (this._iPage > 0) {
+          this._loadGoodsMovements(this._iPage - 1);
+        }
+      },
+
+      onNextPage: function () {
+        this._loadGoodsMovements(this._iPage + 1);
+      },
+
+      // ─────────────────────────────────────────────────────────────
+      // DATA LOADING
+      // GET /api/materials/zmb51/:employeeId/:sessionId
+      //     ?$filter=...&$orderby=Budat desc&$top=..&$skip=..
+      // ─────────────────────────────────────────────────────────────
+
+      /** Loads one page (0-based) of PAGE_SIZE rows and shows it in the table. */
+      _loadGoodsMovements: function (iPage) {
+        var that = this;
+        var oCookies = this._parseCookies();
+        var oPage = this.byId("dynamicPage");
+        var oModel = this.getView().getModel("gmModel");
+        oPage.setBusy(true);
+
+        $.ajax({
+          url:
+            Base_url +
+            "/api/materials/zmb51/" +
+            encodeURIComponent(oCookies["employeeId"] || "") +
+            "/" +
+            encodeURIComponent(oCookies["sessionId"] || "") +
+            "?" +
+            $.param({
+              $filter: this._sODataFilter,
+              $orderby: "Budat desc",
+              $top: PAGE_SIZE,
+              $skip: iPage * PAGE_SIZE,
+            }),
+          method: "GET",
+          headers: ngrokHeaders,
+          dataType: "json",
+          success: function (oResponse) {
+            var aRows = (
+              Array.isArray(oResponse)
+                ? oResponse
+                : (oResponse &&
+                    ((oResponse.d && (oResponse.d.results || oResponse.d)) ||
+                      oResponse.values ||
+                      oResponse.results ||
+                      oResponse.value ||
+                      oResponse.data)) ||
+                  []
+            ).map(that._formatRow);
+
+            // Next page turned out empty (previous page was exactly full):
+            // stay on the current page and disable "Next".
+            if (!aRows.length && iPage > 0) {
+              oModel.setProperty("/hasNext", false);
+              MessageToast.show("No more entries.");
+              return;
+            }
+
+            that._iPage = iPage;
+            that._aAllItems = aRows;
+            that._buildTable();
+
+            var iFrom = aRows.length ? iPage * PAGE_SIZE + 1 : 0;
+            var iTo = iPage * PAGE_SIZE + aRows.length;
+            oModel.setProperty("/items", aRows);
+            oModel.setProperty("/loaded", true);
+            oModel.setProperty("/hasPrev", iPage > 0);
+            oModel.setProperty("/hasNext", aRows.length === PAGE_SIZE);
+            oModel.setProperty("/showPager", iPage > 0 || aRows.length === PAGE_SIZE);
+            oModel.setProperty("/pageText", "Page " + (iPage + 1));
+            oModel.setProperty(
+              "/summaryText",
+              aRows.length
+                ? "Showing entries " + iFrom + "–" + iTo +
+                    " (page " + (iPage + 1) + ", " + PAGE_SIZE + " per page)"
+                : "No material documents found for the selected filters.",
+            );
+            var oTable = that.byId("gmTable");
+            if (oTable) {
+              oTable.setFirstVisibleRow(0);
+            }
+          },
+          error: function (oXhr) {
+            if (!(that._aAllItems || []).length) {
+              oModel.setProperty(
+                "/summaryText",
+                "Could not load material documents. Adjust the filters and click Apply to retry.",
+              );
+            }
+            if (oXhr.status === 401) {
+              MessageToast.show("Session is not valid. Please log in again.");
+            } else {
+              MessageToast.show(
+                "Could not load material documents. Please try again.",
+              );
+            }
+          },
+          complete: function () {
+            oPage.setBusy(false);
+          },
+        });
+      },
+
+      /** Builds the table columns once from the fixed COLUMNS definition. */
+      _buildTable: function () {
+        var oTable = this.byId("gmTable");
+        if (!oTable || oTable.getColumns().length) {
+          return;
+        }
+        var makeFormatter = function (iMinDec, iMaxDec) {
+          return function (v) {
+            if (v === null || v === undefined || v === "") {
+              return "";
+            }
+            return Number(v).toLocaleString("en-IN", {
+              minimumFractionDigits: iMinDec,
+              maximumFractionDigits: iMaxDec,
+            });
+          };
+        };
+        COLUMNS.forEach(function (oCol) {
+          var bNum = oCol.type === "qty" || oCol.type === "amount";
+          var fmtNumber =
+            oCol.type === "amount" ? makeFormatter(2, 2) : makeFormatter(0, 3);
+          var oTemplate = bNum
+            ? new ObjectNumber({
+                number: {
+                  path: "gmModel>" + oCol.key,
+                  formatter: fmtNumber,
+                },
+                state: {
+                  path: "gmModel>" + oCol.key,
+                  formatter: function (v) {
+                    return Number(v) < 0 ? "Error" : "None";
+                  },
+                },
+                textAlign: "End",
+              })
+            : new Text({ text: "{gmModel>" + oCol.key + "}", wrapping: false });
+          oTable.addColumn(
+            new UiColumn({
+              width: oCol.width,
+              hAlign: bNum ? "End" : "Begin",
+              label: new Text({ text: oCol.label, wrapping: true }),
+              template: oTemplate,
+              // dates sort on a hidden YYYYMMDD value, not the display text
+              sortProperty: oCol.type === "date" ? oCol.key + "_sort" : oCol.key,
+              filterProperty: oCol.key,
+              autoResizable: true,
+            }),
+          );
+        });
+      },
+
+      /**
+       * Prepares one ZMB51 row for display: dates to DD.MM.YYYY (+ a sortable
+       * "<field>_sort" value), times to HH:MM:SS, quantities/amounts to
+       * numbers, S/H to Debit/Credit, and SAP zero placeholders to blank.
+       */
+      _formatRow: function (oRow) {
+        var oOut = {};
+        var p = function (n) {
+          return ("0" + n).slice(-2);
+        };
+        COLUMNS.forEach(function (oCol) {
+          var k = oCol.key;
+          var v = oRow[k];
+          if (v === null || v === undefined) {
+            v = "";
+          }
+          if (oCol.type === "date") {
+            var m = /\/Date\((-?\d+)\)\//.exec(v);
+            if (m) {
+              var d = new Date(parseInt(m[1], 10));
+              oOut[k] =
+                p(d.getUTCDate()) + "." + p(d.getUTCMonth() + 1) + "." + d.getUTCFullYear();
+              oOut[k + "_sort"] =
+                d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate());
+            } else {
+              oOut[k] = "";
+              oOut[k + "_sort"] = "";
+            }
+          } else if (oCol.type === "time") {
+            var t = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(v);
+            oOut[k] = t ? p(t[1] || 0) + ":" + p(t[2] || 0) + ":" + p(t[3] || 0) : v;
+          } else if (oCol.type === "qty" || oCol.type === "amount") {
+            oOut[k] = v === "" || isNaN(v) ? "" : Number(v);
+          } else if (k === "Shkzg") {
+            oOut[k] = DEBIT_CREDIT[v] || v;
+          } else if (BLANK_IF_ZERO.indexOf(k) !== -1 && /^0*$/.test(v)) {
+            oOut[k] = "";
+          } else {
+            oOut[k] = v;
+          }
+        });
+        return oOut;
+      },
+
+      /** Exports the loaded rows to an Excel file. */
+      onExport: function () {
+        var aRows = this._aAllItems || [];
+        if (!aRows.length) {
+          MessageToast.show("No data to export.");
+          return;
+        }
+        var aCols = COLUMNS.map(function (o) {
+          var bNum = o.type === "qty" || o.type === "amount";
+          return {
+            label: o.label,
+            property: o.key,
+            type: bNum ? "Number" : "String",
+            scale: bNum ? (o.type === "amount" ? 2 : 3) : undefined,
+          };
+        });
+        // File name: Material_Document_List_DD-MM-YYYY_HH-mm-ss_Page<N>.xlsx
+        var p = function (n) {
+          return ("0" + n).slice(-2);
+        };
+        var d = new Date();
+        var sFileName =
+          "Material_Document_List_" +
+          p(d.getDate()) + "-" + p(d.getMonth() + 1) + "-" + d.getFullYear() + "_" +
+          p(d.getHours()) + "-" + p(d.getMinutes()) + "-" + p(d.getSeconds()) +
+          "_Page" + ((this._iPage || 0) + 1) +
+          ".xlsx";
+        sap.ui.require(["sap/ui/export/Spreadsheet"], function (Spreadsheet) {
+          new Spreadsheet({
+            workbook: { columns: aCols, context: { sheetName: "Material Documents" } },
+            dataSource: aRows,
+            fileName: sFileName,
+          })
+            .build()
+            .finally(function () {
+              MessageToast.show("Excel export complete.");
+            });
+        });
+      },
+
+      onClearFilters: function () {
+        this.getView()
+          .getModel("filterModel")
+          .setData(Object.assign({}, EMPTY_FILTERS));
+      },
+
+      // ─────────────────────────────────────────────────────────────
+      // VALUE HELP (F4)
+      // GET /api/f4/material_doc_list/<helpId>?empid=&sesid=&plant=
+      // ─────────────────────────────────────────────────────────────
+
+      _f4Url: function (sHelpId, oExtra) {
+        var oCookies = this._parseCookies();
+        return (
+          Base_url +
+          "/api/f4/" +
+          F4_APP_ID +
+          "/" +
+          encodeURIComponent(sHelpId) +
+          "?" +
+          $.param(
+            Object.assign(
+              {
+                empid: oCookies["employeeId"],
+                sesid: oCookies["sessionId"],
+                plant: oCookies["plant"],
+              },
+              oExtra || {},
+            ),
+          )
+        );
+      },
+
+      /** Normalises the F4 response to { items: [{key, text, info}], hasMore }. */
+      _readF4Response: function (oResponse) {
+        var aRaw = Array.isArray(oResponse)
+          ? oResponse
+          : (oResponse &&
+              (oResponse.values || oResponse.results || oResponse.data)) ||
+            [];
+        return {
+          items: aRaw.map(function (oItem) {
+            return {
+              key: String(oItem.key),
+              text: oItem.text || "",
+              info: oItem.info || "",
+            };
+          }),
+          hasMore: !!(oResponse && oResponse.has_more),
+        };
+      },
+
+      onValueHelp: function (oEvt) {
+        var oInput = oEvt.getSource();
+        var sField = oInput.data("field");
+        this._openValueHelp(sField, F4_FIELDS[sField]);
+      },
+
+      _openValueHelp: function (sField, oConfig) {
+        var that = this;
+        var oFilterModel = this.getView().getModel("filterModel");
+        var iSkip = 0;
+        var sQuery = "";
+
+        var oList = new List({
+          mode: "SingleSelectMaster",
+          growing: false,
+          noDataText: "No values found.",
+        });
+
+        var applySearch = function () {
+          oList.getItems().forEach(function (oItem) {
+            oItem.setVisible(
+              !sQuery ||
+                (oItem.getTitle() + " " + oItem.getDescription())
+                  .toUpperCase()
+                  .indexOf(sQuery) !== -1,
+            );
+          });
+        };
+
+        var addItems = function (aItems) {
+          aItems.forEach(function (o) {
+            oList.addItem(
+              new StandardListItem({
+                title: o.key,
+                description: [o.text, o.info].filter(Boolean).join("  |  "),
+              }),
+            );
+          });
+          applySearch();
+        };
+
+        var oSearch = new SearchField({
+          placeholder: "Search " + oConfig.label + "...",
+          liveChange: function (oE) {
+            sQuery = (oE.getParameter("newValue") || "").trim().toUpperCase();
+            applySearch();
+          },
+        });
+
+        var oMore = new Button({
+          text: "Load More",
+          icon: "sap-icon://navigation-down-arrow",
+          width: "100%",
+          visible: false,
+          press: function () {
+            load();
+          },
+        });
+
+        var oDlg = new Dialog({
+          title: "Select " + oConfig.label,
+          contentWidth: "28rem",
+          contentHeight: "26rem",
+          content: [oSearch, oList, oMore],
+          beginButton: new Button({
+            text: "Clear",
+            press: function () {
+              oFilterModel.setProperty("/" + sField, "");
+              oDlg.close();
+            },
+          }),
+          endButton: new Button({
+            text: "Cancel",
+            press: function () {
+              oDlg.close();
+            },
+          }),
+          afterClose: function () {
+            oDlg.destroy();
+          },
+        });
+
+        oList.attachSelectionChange(function (oE) {
+          oFilterModel.setProperty(
+            "/" + sField,
+            oE.getParameter("listItem").getTitle(),
+          );
+          oDlg.close();
+        });
+
+        function load() {
+          // Bundled (small) lists: served from cache after the first load
+          if (oConfig.bundle && that._mF4Cache[oConfig.helpId]) {
+            addItems(that._mF4Cache[oConfig.helpId]);
+            return;
+          }
+          oDlg.setBusy(true);
+          $.ajax({
+            url: that._f4Url(
+              oConfig.helpId,
+              oConfig.bundle ? null : { top: F4_PAGE_SIZE, skip: iSkip },
+            ),
+            method: "GET",
+            headers: ngrokHeaders,
+            dataType: "json",
+            success: function (oResponse) {
+              var oRes = that._readF4Response(oResponse);
+              if (oConfig.bundle) {
+                that._mF4Cache[oConfig.helpId] = oRes.items;
+              }
+              addItems(oRes.items);
+              iSkip += oRes.items.length;
+              oMore.setVisible(!oConfig.bundle && oRes.hasMore);
+            },
+            error: function () {
+              MessageToast.show("Could not load " + oConfig.label + " list.");
+            },
+            complete: function () {
+              oDlg.setBusy(false);
+            },
+          });
+        }
+
+        oDlg.open();
+        load();
+      },
+
+      // ─────────────────────────────────────────────────────────────
+      // SESSION GUARD
+      // ─────────────────────────────────────────────────────────────
+
+      /**
+       * Checks every 20 seconds whether the session cookies still exist and
+       * still belong to the same user/session that was active at start:
+       * - Missing cookies -> session expired, redirect to login.
+       * - Different employeeId -> another user logged in, redirect to login.
+       * - Same employeeId but different sessionId -> prompt to refresh.
+       */
+      _startSessionCheck: function () {
+        var that = this;
+        var oInit = this._parseCookies();
+        var sInitEmployeeId = oInit["employeeId"] || "";
+        var sInitSessionId = oInit["sessionId"] || "";
+
+        this._oSessionCheckTimer = setInterval(function () {
+          if (that._bSessionDialogOpen) {
+            return;
+          }
+
+          var oCookies = that._parseCookies();
+          var sEmployeeId = oCookies["employeeId"] || "";
+          var sSessionId = oCookies["sessionId"] || "";
+
+          var bExpired = !sEmployeeId || !sSessionId;
+          var bUserChanged = !bExpired && sEmployeeId !== sInitEmployeeId;
+          var bSessionChanged =
+            !bExpired && !bUserChanged && sSessionId !== sInitSessionId;
+
+          if (bExpired || bUserChanged || bSessionChanged) {
+            that._bSessionDialogOpen = true;
+            clearInterval(that._oSessionCheckTimer);
+
+            if (bSessionChanged) {
+              MessageBox.warning("New session detected. Refresh to continue.", {
+                title: "Session Updated",
+                actions: ["Refresh"],
+                onClose: function () {
+                  that._bSessionDialogOpen = false;
+                  window.location.reload();
+                },
+              });
+            } else {
+              var sMsg = bUserChanged
+                ? "Another user has logged in. Please log in again."
+                : "Your session has expired. Please log in again.";
+
+              MessageBox.warning(sMsg, {
+                title: "Session Expired",
+                actions: [MessageBox.Action.OK],
+                onClose: function () {
+                  that._bSessionDialogOpen = false;
+                  window.location.href = Login_Url;
+                },
+              });
+            }
+          }
+        }, 20000);
+      },
+
+      /**
+       * Runs once on init. Returns true if all required session cookies are
+       * present. Otherwise hides the view and shows the "Unauthorized" dialog.
+       */
+      _enforceSession: function () {
+        var oCookies = this._parseCookies();
+        var aMissing = ["employeeId", "sessionId", "plant"].filter(
+          function (k) {
+            return !oCookies[k];
+          },
+        );
+
+        if (aMissing.length === 0) {
+          return true;
+        }
+
+        this.getView().setVisible(false);
+
+        if (!document.getElementById("unauthCSS")) {
+          var oStyle = document.createElement("style");
+          oStyle.id = "unauthCSS";
+          oStyle.textContent = [
+            ".unauthDialog{border-radius:16px!important;overflow:hidden!important;box-shadow:0 32px 80px rgba(0,0,0,.28)!important;border:none!important;}",
+            ".unauthDialog .sapMDialogFooter{display:none!important}",
+            ".unauthDialog .sapMDialogScroll{padding:0!important}",
+            ".unauth-body{display:flex;flex-direction:column;align-items:center;padding:48px 36px 44px;background:#ffffff;font-family:'72','72full',Arial,sans-serif;text-align:center;position:relative;overflow:hidden;}",
+            ".unauth-body::before{content:'';position:absolute;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,#a50000,#e00000,#ff4d4d);}",
+            ".unauth-icon-wrap{width:80px;height:80px;border-radius:50%;background:#fff0f0;border:2px solid rgba(187,0,0,.2);display:flex;align-items:center;justify-content:center;margin-bottom:24px;animation:unauthPulse 2.6s ease-in-out infinite;position:relative;z-index:1;}",
+            ".unauth-icon{font-size:34px;color:#bb0000;line-height:1;user-select:none}",
+            "@keyframes unauthPulse{0%,100%{box-shadow:0 0 0 0 rgba(187,0,0,.18)}50%{box-shadow:0 0 0 12px rgba(187,0,0,0)}}",
+            ".unauth-title{font-size:22px;font-weight:700;color:#aa0000;letter-spacing:-.4px;margin-bottom:10px;line-height:1.2;}",
+            ".unauth-subtitle{font-size:15px;font-weight:600;color:#333333;margin-bottom:10px;line-height:1.4;}",
+            ".unauth-hint{font-size:13px;color:#777777;line-height:1.6;max-width:260px;margin-top:4px;}",
+            ".unauth-divider{width:40px;height:3px;border-radius:2px;background:linear-gradient(90deg,#e00000,#ff6666);margin:20px auto 0;}",
+          ].join("");
+          document.head.appendChild(oStyle);
+        }
+
+        var oHTML = new HTML({
+          content:
+            "<div class='unauth-body'>" +
+            "<div class='unauth-icon-wrap'><div class='unauth-icon'>&#128274;</div></div>" +
+            "<div class='unauth-title'>Unauthorized</div>" +
+            "<div class='unauth-subtitle'>Invalid Login Session</div>" +
+            "<div class='unauth-hint'>Re-login to continue using the app</div>" +
+            "<div class='unauth-divider'></div>" +
+            "<a href='" +
+            Login_Url +
+            "' style='margin-top:24px;display:inline-block;padding:10px 28px;background:#e00000;color:#fff;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;letter-spacing:.3px;'>Go to Login</a>" +
+            "</div>",
+        });
+
+        var oDialog = new Dialog({
+          contentWidth: "360px",
+          showHeader: false,
+          resizable: false,
+          draggable: false,
+          escapeHandler: function (oPromise) {
+            oPromise.reject();
+          },
+          content: [oHTML],
+          afterOpen: function () {
+            oDialog.$().addClass("unauthDialog");
+          },
+        });
+
+        oDialog.open();
+        return false;
+      },
+
+      // ─────────────────────────────────────────────────────────────
+      // ACTION HANDLERS
+      // ─────────────────────────────────────────────────────────────
+
+      onLogout: function () {
+        var oDialog = new Dialog({
+          title: "Confirm Logout",
+          type: "Message",
+          state: "Warning",
+          content: new Text({ text: "Are you sure you want to logout?" }),
+          beginButton: new Button({
+            text: "Yes",
+            type: "Emphasized",
+            press: function () {
+              oDialog.close();
+              var sExpired = "; path=/; max-age=0";
+              document.cookie = "employeeId=" + sExpired;
+              document.cookie = "sessionId=" + sExpired;
+              document.cookie = "plant=" + sExpired;
+              document.cookie = "username=" + sExpired;
+              clearInterval(this._oSessionCheckTimer);
+              window.location.href = Login_Url;
+            }.bind(this),
+          }),
+          endButton: new Button({
+            text: "No",
+            type: "Default",
+            press: function () {
+              oDialog.close();
+            },
+          }),
+          afterClose: function () {
+            oDialog.destroy();
+          },
+        });
+        oDialog.open();
+      },
+
+      // ─────────────────────────────────────────────────────────────
+      // HELPERS
+      // ─────────────────────────────────────────────────────────────
+
+      _parseCookies: function () {
+        return document.cookie.split(";").reduce(function (acc, s) {
+          var a = s.trim().split("=");
+          if (a.length >= 2) {
+            acc[decodeURIComponent(a[0])] = decodeURIComponent(
+              a.slice(1).join("="),
+            );
+          }
+          return acc;
+        }, {});
+      },
+    });
+  },
+);
