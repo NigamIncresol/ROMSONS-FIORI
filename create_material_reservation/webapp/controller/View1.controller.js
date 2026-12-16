@@ -51,6 +51,66 @@ sap.ui.define(
       "x-rk-appid": "reservation_create",
     };
 
+    // Extracts the SAP error text from an API error response
+    // ({ success:false, error:{ error:{ message:{value} } }, message }).
+    function sapErrMsg(oXHR, sFallback) {
+      var o = null;
+      if (oXHR) {
+        o = oXHR.responseJSON || null;
+        if (!o && oXHR.responseText) {
+          try {
+            o = JSON.parse(oXHR.responseText);
+          } catch (e) {
+            o = null;
+          }
+        }
+      }
+      function txt(m) {
+        if (!m) return "";
+        if (typeof m === "string") return m;
+        return typeof m.value === "string" ? m.value : "";
+      }
+      var sMsg = "";
+      if (o && typeof o === "object") {
+        var e1 = o.error && o.error.error ? o.error.error : o.error;
+        if (e1 && typeof e1 === "object") {
+          sMsg = txt(e1.message);
+          if (!sMsg && e1.innererror && e1.innererror.errordetails) {
+            e1.innererror.errordetails.some(function (d) {
+              sMsg = txt(d && d.message);
+              return !!sMsg;
+            });
+          }
+        } else if (typeof o.error === "string") {
+          sMsg = o.error;
+        }
+        sMsg = sMsg || txt(o.message);
+      }
+      return sMsg || sFallback;
+    }
+
+    // Shows API errors one at a time; identical messages already queued or
+    // on screen are dropped so dialogs never stack or overwrite each other.
+    var _aSapErrQ = [];
+    function sapShowNextError() {
+      var q = _aSapErrQ[0];
+      if (!q) return;
+      var o = Object.assign({}, q.o);
+      var fnClose = o.onClose;
+      o.onClose = function () {
+        _aSapErrQ.shift();
+        if (fnClose) fnClose.apply(this, arguments);
+        sapShowNextError();
+      };
+      sap.m.MessageBox.error(q.s, o);
+    }
+    function sapShowError(oXHR, sFallback, oOpts) {
+      var s = sapErrMsg(oXHR, sFallback);
+      if (_aSapErrQ.some(function (q) { return q.s === s; })) return;
+      _aSapErrQ.push({ s: s, o: oOpts || {} });
+      if (_aSapErrQ.length === 1) sapShowNextError();
+    }
+
     return Controller.extend("materialrequest.controller.View1", {
       // ─────────────────────────────────────────────────────────────
       // LIFECYCLE
@@ -71,6 +131,9 @@ sap.ui.define(
           }.bind(this),
         );
 
+        // Default qty rule — overwritten when qtyrules API responds
+        this._qtyRule = { noLimit: false, tolPct: 0 };
+
         this.getView().setModel(
           new JSONModel({
             employeeId: "",
@@ -78,6 +141,7 @@ sap.ui.define(
             orderId: "",
             searchOrderId: "",
             orderLoaded: false,
+            qtyRule: { noLimit: false, tolPct: 0 },
           }),
           "appModel",
         );
@@ -100,6 +164,31 @@ sap.ui.define(
                 this._loadMaterialRequests();
               }
             }
+
+            // Fetch qty rules for the logged-in employee
+            var sEmpId = oCookies["employeeId"] || "";
+            var sSesId = oCookies["sessionId"] || "";
+            $.ajax({
+              url: Base_url + "/api/employeeinfo/qtyrules/" + encodeURIComponent(sEmpId) + "/" + encodeURIComponent(sSesId),
+              method: "GET",
+              headers: Object.assign({}, ngrokHeaders, { appid: "reservation_create" }),
+              contentType: "application/json",
+              success: function (oResponse) {
+                console.log("qtyrules response:", oResponse);
+                var aResults = (oResponse && oResponse.results) || [];
+                var oRule = aResults.find(function (r) { return r.CheckId === "RES_BOM"; });
+                if (oRule) {
+                  this._qtyRule = {
+                    noLimit: oRule.NoLimit === "X",
+                    tolPct: parseFloat(oRule.TolPct) || 0,
+                  };
+                  this.getView().getModel("appModel").setProperty("/qtyRule", this._qtyRule);
+                }
+              }.bind(this),
+              error: function (oXHR) {
+                console.error("qtyrules error:", oXHR.status, oXHR.responseText);
+              },
+            });
           }.bind(this),
           300,
         );
@@ -164,20 +253,30 @@ sap.ui.define(
             });
 
             // Prefill pendReq, selection, pending/completed state
+            var oQtyRule = this._qtyRule || { noLimit: false, tolPct: 0 };
             aGroups.forEach(function (oGroup) {
               oGroup.selected = true;
               oGroup.activeTab = "pending";
               var nPending = 0, nCompleted = 0;
               oGroup.items.forEach(function (oItem) {
-                var fMax =
+                var fPendReq =
                   (parseFloat(oItem.reqQuan) || 0) -
                   (parseFloat(oItem.reservationQty) || 0);
-                oItem.pendReq = String(
-                  Math.max(0, parseFloat(fMax.toFixed(3))),
-                );
+                fPendReq = Math.max(0, parseFloat(fPendReq.toFixed(3)));
+                oItem.pendReq = String(fPendReq);
                 oItem.selected = true;
                 oItem.isPending = parseFloat(oItem.reqQuan) !== parseFloat(oItem.reservationQty);
-                oItem.showItem = oItem.isPending; // default: pending tab active
+                oItem.showItem = oItem.isPending;
+                // qty rule caps
+                if (oQtyRule.noLimit) {
+                  oItem.inputEnabled = true;
+                  oItem.maxQty = Infinity;
+                } else {
+                  oItem.inputEnabled = oItem.isPending;
+                  oItem.maxQty = oQtyRule.tolPct > 0
+                    ? parseFloat((fPendReq * (1 + oQtyRule.tolPct / 100)).toFixed(3))
+                    : fPendReq;
+                }
                 if (oItem.isPending) { nPending++; } else { nCompleted++; }
               });
               oGroup.pendingCount = nPending;
@@ -217,13 +316,11 @@ sap.ui.define(
               0,
             );
           }.bind(this),
-          error: function () {
+          error: function (oXHR) {
             this.getView()
               .getModel("appModel")
               .setProperty("/orderLoaded", false);
-            MessageToast.show(
-              "Could not load material requests. Please try again.",
-            );
+            sapShowError(oXHR, "Could not load material requests. Please try again.");
           }.bind(this),
           complete: function () {
             this.byId("dynamicPage").setBusy(false);
@@ -294,21 +391,19 @@ sap.ui.define(
       onTargetQtyChange: function (oEvent) {
         var oInput = oEvent.getSource();
         var oContext = oInput.getBindingContext("materialsModel");
-        var fReqQuan = parseFloat(oContext.getProperty("reqQuan")) || 0;
-        var fReservationQty =
-          parseFloat(oContext.getProperty("reservationQty")) || 0;
-        var fMax = fReqQuan - fReservationQty;
         var fEntered = parseFloat(oEvent.getParameter("value")) || 0;
+        var oQtyRule = this._qtyRule || { noLimit: false, tolPct: 0 };
+        var fMaxQty = parseFloat(oContext.getProperty("maxQty"));
+        if (isNaN(fMaxQty)) { fMaxQty = Infinity; }
 
         var sItemPath = oContext.getPath();
         var sGroupPath = sItemPath.substring(0, sItemPath.indexOf("/items"));
         this._updateGroupCanSubmit(oContext.getModel(), sGroupPath);
 
-        if (fEntered > fMax) {
+        if (!oQtyRule.noLimit && fEntered > fMaxQty) {
           oInput.setValueState("Error");
-          oInput.setValueStateText(
-            "Target Qty cannot exceed " + fMax + " (Required - Reservation)",
-          );
+          var sPct = oQtyRule.tolPct > 0 ? " (pending + " + oQtyRule.tolPct + "% tolerance)" : " (pending qty)";
+          oInput.setValueStateText("Target Qty cannot exceed " + fMaxQty + sPct);
           oInput.setValue("");
           oContext.getModel().setProperty(oContext.getPath() + "/pendReq", "");
         } else if (fEntered < 0) {
@@ -469,7 +564,7 @@ sap.ui.define(
             } catch (e) {
               /* non-JSON response, keep default message */
             }
-            MessageBox.error(sMessage, { title: "Request Failed" });
+            sapShowError(xhr, sMessage, { title: "Request Failed" });
           },
           complete: function () {
             oButton.setBusy(false);
@@ -902,8 +997,8 @@ sap.ui.define(
             oVHModel.setData(oResponse);
             console.log("Order VH response:", oResponse);
           },
-          error: function () {
-            MessageToast.show("Could not load orders. Please try again.");
+          error: function (oXHR) {
+            sapShowError(oXHR, "Could not load orders. Please try again.");
           },
           complete: function () {
             that._oOrderVHDialog.setBusy(false);
@@ -1039,7 +1134,7 @@ sap.ui.define(
               var oResp = JSON.parse(oError.responseText);
               sMsg = oResp.message || sMsg;
             } catch (e) {}
-            sap.m.MessageBox.error(sMsg);
+            sapShowError(oError, sMsg);
           },
         });
       },

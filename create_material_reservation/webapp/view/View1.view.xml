@@ -402,7 +402,7 @@
                                                     value="{materialsModel>pendReq}"
                                                     type="Number"
                                                     width="8rem"
-                                                    enabled="{= parseFloat(${materialsModel>reqQuan}) !== parseFloat(${materialsModel>reservationQty}) }"
+                                                    enabled="{materialsModel>inputEnabled}"
                                                     liveChange=".onTargetQtyChange"
                                                 />
                                                 <Text text="{materialsModel>baseUom}" />
@@ -411,6 +411,14 @@
                                     </items>
                                 </Table>
                                 <HBox justifyContent="End" alignItems="Center" class="tableSubmitBar" style="gap:8px">
+                                    <MessageStrip
+                                        visible="{= ${appModel>/qtyRule/noLimit} === true }"
+                                        text="No quantity limit — you may enter quantities exceeding the pending amount."
+                                        type="Information"
+                                        showIcon="true"
+                                        showCloseButton="false"
+                                        class="sapUiTinyMarginEnd"
+                                    />
                                     <MessageStrip
                                         visible="{materialsModel>isReceivingLoc}"
                                         text="Issue location matches receiving location — submit not allowed."

@@ -25,6 +25,66 @@ sap.ui.define(
 
     const SHIFT_HOURS = 12;
 
+    // Extracts the SAP error text from an API error response
+    // ({ success:false, error:{ error:{ message:{value} } }, message }).
+    function sapErrMsg(oXHR, sFallback) {
+      var o = null;
+      if (oXHR) {
+        o = oXHR.responseJSON || null;
+        if (!o && oXHR.responseText) {
+          try {
+            o = JSON.parse(oXHR.responseText);
+          } catch (e) {
+            o = null;
+          }
+        }
+      }
+      function txt(m) {
+        if (!m) return "";
+        if (typeof m === "string") return m;
+        return typeof m.value === "string" ? m.value : "";
+      }
+      var sMsg = "";
+      if (o && typeof o === "object") {
+        var e1 = o.error && o.error.error ? o.error.error : o.error;
+        if (e1 && typeof e1 === "object") {
+          sMsg = txt(e1.message);
+          if (!sMsg && e1.innererror && e1.innererror.errordetails) {
+            e1.innererror.errordetails.some(function (d) {
+              sMsg = txt(d && d.message);
+              return !!sMsg;
+            });
+          }
+        } else if (typeof o.error === "string") {
+          sMsg = o.error;
+        }
+        sMsg = sMsg || txt(o.message);
+      }
+      return sMsg || sFallback;
+    }
+
+    // Shows API errors one at a time; identical messages already queued or
+    // on screen are dropped so dialogs never stack or overwrite each other.
+    var _aSapErrQ = [];
+    function sapShowNextError() {
+      var q = _aSapErrQ[0];
+      if (!q) return;
+      var o = Object.assign({}, q.o);
+      var fnClose = o.onClose;
+      o.onClose = function () {
+        _aSapErrQ.shift();
+        if (fnClose) fnClose.apply(this, arguments);
+        sapShowNextError();
+      };
+      sap.m.MessageBox.error(q.s, o);
+    }
+    function sapShowError(oXHR, sFallback, oOpts) {
+      var s = sapErrMsg(oXHR, sFallback);
+      if (_aSapErrQ.some(function (q) { return q.s === s; })) return;
+      _aSapErrQ.push({ s: s, o: oOpts || {} });
+      if (_aSapErrQ.length === 1) sapShowNextError();
+    }
+
     return Controller.extend("operatorassignment.controller.View1", {
       // ── Init ────────────────────────────────────────────────────────
       onInit: function () {
@@ -498,7 +558,7 @@ sap.ui.define(
               var oResp = JSON.parse(oError.responseText);
               sMsg = oResp.message || sMsg;
             } catch (e) {}
-            sap.m.MessageBox.error(sMsg);
+            sapShowError(oError, sMsg);
           },
         });
       },
@@ -811,9 +871,7 @@ sap.ui.define(
             }
           }.bind(this),
           error: function (oXHR, sStatus, sError) {
-            sap.m.MessageBox.error(
-              "Failed to remove " + oOp.name + ". Please try again.",
-            );
+            sapShowError(oXHR, "Failed to remove " + oOp.name + ". Please try again.");
             this.getView().setBusy(false);
           }.bind(this),
           complete: function () {},
@@ -1378,7 +1436,7 @@ sap.ui.define(
                 oErr.message ||
                 sMsg;
             } catch (e) {}
-            MessageBox.error(sMsg, { title: "Released Orders Error" });
+            sapShowError(oXHR, sMsg, { title: "Released Orders Error" });
           },
           complete: function () {
             if (that._oOrderDialog) that._oOrderDialog.setBusy(false);
@@ -1905,7 +1963,7 @@ sap.ui.define(
                 oErr.message ||
                 sMsg;
             } catch (e) {}
-            sap.m.MessageBox.error(sMsg, {
+            sapShowError(oXHR, sMsg, {
               title: "Operator Assignment List Error",
             });
           },
@@ -2011,9 +2069,7 @@ sap.ui.define(
             }
           }.bind(this),
           error: function (oXHR, sStatus, sError) {
-            sap.m.MessageBox.error(
-              "Failed to save " + oOp.name + ". Please try again.",
-            );
+            sapShowError(oXHR, "Failed to save " + oOp.name + ". Please try again.");
             this.getView().setBusy(false);
           }.bind(this),
           complete: function () {},
@@ -2158,7 +2214,7 @@ sap.ui.define(
                 sMsg;
             } catch (e) {}
             this.getView().setBusy(false);
-            MessageBox.error(sMsg, { title: "Save Failed" });
+            sapShowError(oXHR, sMsg, { title: "Save Failed" });
           }.bind(this),
         });
       },
@@ -2249,7 +2305,7 @@ sap.ui.define(
               .getModel("viewModel")
               .setProperty("/operatorsLoading", false);
             this.getView().setBusy(false);
-            sap.m.MessageBox.error(sMsg, { title: "Order Not Found" });
+            sapShowError(oXHR, sMsg, { title: "Order Not Found" });
           },
           complete: this._onCallComplete.bind(this),
         });
@@ -2399,7 +2455,7 @@ sap.ui.define(
                 oErr.message ||
                 sMsg;
             } catch (e) {}
-            sap.m.MessageBox.error(sMsg, { title: "Operation List Error" });
+            sapShowError(oXHR, sMsg, { title: "Operation List Error" });
             if (fnCallback) {
               fnCallback(false);
             }

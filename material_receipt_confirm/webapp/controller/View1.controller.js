@@ -59,6 +59,66 @@ sap.ui.define(
       "x-rk-appid": "receipt_confirm",
     };
 
+    // Extracts the SAP error text from an API error response
+    // ({ success:false, error:{ error:{ message:{value} } }, message }).
+    function sapErrMsg(oXHR, sFallback) {
+      var o = null;
+      if (oXHR) {
+        o = oXHR.responseJSON || null;
+        if (!o && oXHR.responseText) {
+          try {
+            o = JSON.parse(oXHR.responseText);
+          } catch (e) {
+            o = null;
+          }
+        }
+      }
+      function txt(m) {
+        if (!m) return "";
+        if (typeof m === "string") return m;
+        return typeof m.value === "string" ? m.value : "";
+      }
+      var sMsg = "";
+      if (o && typeof o === "object") {
+        var e1 = o.error && o.error.error ? o.error.error : o.error;
+        if (e1 && typeof e1 === "object") {
+          sMsg = txt(e1.message);
+          if (!sMsg && e1.innererror && e1.innererror.errordetails) {
+            e1.innererror.errordetails.some(function (d) {
+              sMsg = txt(d && d.message);
+              return !!sMsg;
+            });
+          }
+        } else if (typeof o.error === "string") {
+          sMsg = o.error;
+        }
+        sMsg = sMsg || txt(o.message);
+      }
+      return sMsg || sFallback;
+    }
+
+    // Shows API errors one at a time; identical messages already queued or
+    // on screen are dropped so dialogs never stack or overwrite each other.
+    var _aSapErrQ = [];
+    function sapShowNextError() {
+      var q = _aSapErrQ[0];
+      if (!q) return;
+      var o = Object.assign({}, q.o);
+      var fnClose = o.onClose;
+      o.onClose = function () {
+        _aSapErrQ.shift();
+        if (fnClose) fnClose.apply(this, arguments);
+        sapShowNextError();
+      };
+      sap.m.MessageBox.error(q.s, o);
+    }
+    function sapShowError(oXHR, sFallback, oOpts) {
+      var s = sapErrMsg(oXHR, sFallback);
+      if (_aSapErrQ.some(function (q) { return q.s === s; })) return;
+      _aSapErrQ.push({ s: s, o: oOpts || {} });
+      if (_aSapErrQ.length === 1) sapShowNextError();
+    }
+
     return Controller.extend("materialreceiptconfirm.controller.View1", {
       // ─────────────────────────────────────────────────────────────
       // LIFECYCLE
@@ -576,11 +636,9 @@ sap.ui.define(
               (oResponse && oResponse.values) || [],
             );
           },
-          error: function () {
+          error: function (oXHR) {
             oDialog.close();
-            MessageBox.error(
-              "Could not load the value help. Please try again.",
-            );
+            sapShowError(oXHR, "Could not load the value help. Please try again.");
           },
           complete: function () {
             oDialog.setBusy(false);
@@ -698,7 +756,7 @@ sap.ui.define(
             } catch (e) {
               /* keep default */
             }
-            MessageBox.error(sMessage, {
+            sapShowError(xhr, sMessage, {
               title: "Scan Failed",
               onClose: fnDone,
             });
@@ -1120,10 +1178,8 @@ sap.ui.define(
           },
           error: function (xhr) {
             console.error("Create receive confirm failed:", xhr);
-            MessageBox.error(
-              "Failed to confirm material receipt. Please try again.",
-              { title: "Confirmation Failed" },
-            );
+            sapShowError(xhr, "Failed to confirm material receipt. Please try again.",
+              { title: "Confirmation Failed" });
           },
           complete: function () {
             oButton.setBusy(false);
@@ -1213,7 +1269,7 @@ sap.ui.define(
               oIssueDetailsPanel.setExpanded(true);
             }
           }.bind(this),
-          error: function () {
+          error: function (oXHR) {
             this.getView().getModel("matDocModel").setData({
               header: {},
               issueItems: [],
@@ -1223,10 +1279,8 @@ sap.ui.define(
               reversedCount: 0,
               hasSelection: false,
             });
-            MessageBox.error(
-              "Could not load issue detail for the given material doc and year. Please try again.",
-              { onClose: this._focusScanInput.bind(this, 5) },
-            );
+            sapShowError(oXHR, "Could not load issue detail for the given material doc and year. Please try again.",
+              { onClose: this._focusScanInput.bind(this, 5) });
           }.bind(this),
           complete: function () {
             this.byId("page").setBusy(false);
@@ -1324,11 +1378,9 @@ sap.ui.define(
               0,
             );
           }.bind(this),
-          error: function () {
-            MessageBox.error(
-              "Could not load material issue data. Please try again.",
-              { onClose: this._focusScanInput.bind(this, 5) },
-            );
+          error: function (oXHR) {
+            sapShowError(oXHR, "Could not load material issue data. Please try again.",
+              { onClose: this._focusScanInput.bind(this, 5) });
           }.bind(this),
           complete: function () {
             this.byId("page").setBusy(false);
@@ -1672,10 +1724,8 @@ sap.ui.define(
           },
           error: function (xhr) {
             console.error("Material receipt confirmation failed:", xhr);
-            MessageBox.error(
-              "Failed to confirm material receipt. Please try again.",
-              { title: "Confirmation Failed" },
-            );
+            sapShowError(xhr, "Failed to confirm material receipt. Please try again.",
+              { title: "Confirmation Failed" });
           },
           complete: function () {
             oButton.setBusy(false);
@@ -1966,7 +2016,7 @@ sap.ui.define(
               var oResp = JSON.parse(oError.responseText);
               sMsg = oResp.message || sMsg;
             } catch (e) {}
-            sap.m.MessageBox.error(sMsg);
+            sapShowError(oError, sMsg);
           },
         });
       },

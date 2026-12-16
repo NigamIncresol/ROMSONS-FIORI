@@ -364,7 +364,14 @@
                                                 </ColumnListItem>
                                             </items>
                                         </Table>
-                                        <HBox justifyContent="End" class="tableSubmitBar">
+                                        <HBox justifyContent="End" alignItems="Center" class="tableSubmitBar">
+                                            <MessageStrip
+                                                text="{parts: [{path: 'materialsModel>allBatches'}, {path: 'materialsModel>items'}, {path: 'appModel>/qtyRuleText'}], formatter: '.formatBatchQtyMessage'}"
+                                                type="Information"
+                                                showIcon="true"
+                                                visible="{= !!${appModel>/qtyRuleText} }"
+                                                class="sapUiSmallMarginEnd"
+                                            />
                                             <Button
                                                 text="Save as Draft"
                                                 type="Emphasized"

@@ -23,6 +23,66 @@ sap.ui.define(
       "x-rk-appid": "order_confirm",
     };
 
+    // Extracts the SAP error text from an API error response
+    // ({ success:false, error:{ error:{ message:{value} } }, message }).
+    function sapErrMsg(oXHR, sFallback) {
+      var o = null;
+      if (oXHR) {
+        o = oXHR.responseJSON || null;
+        if (!o && oXHR.responseText) {
+          try {
+            o = JSON.parse(oXHR.responseText);
+          } catch (e) {
+            o = null;
+          }
+        }
+      }
+      function txt(m) {
+        if (!m) return "";
+        if (typeof m === "string") return m;
+        return typeof m.value === "string" ? m.value : "";
+      }
+      var sMsg = "";
+      if (o && typeof o === "object") {
+        var e1 = o.error && o.error.error ? o.error.error : o.error;
+        if (e1 && typeof e1 === "object") {
+          sMsg = txt(e1.message);
+          if (!sMsg && e1.innererror && e1.innererror.errordetails) {
+            e1.innererror.errordetails.some(function (d) {
+              sMsg = txt(d && d.message);
+              return !!sMsg;
+            });
+          }
+        } else if (typeof o.error === "string") {
+          sMsg = o.error;
+        }
+        sMsg = sMsg || txt(o.message);
+      }
+      return sMsg || sFallback;
+    }
+
+    // Shows API errors one at a time; identical messages already queued or
+    // on screen are dropped so dialogs never stack or overwrite each other.
+    var _aSapErrQ = [];
+    function sapShowNextError() {
+      var q = _aSapErrQ[0];
+      if (!q) return;
+      var o = Object.assign({}, q.o);
+      var fnClose = o.onClose;
+      o.onClose = function () {
+        _aSapErrQ.shift();
+        if (fnClose) fnClose.apply(this, arguments);
+        sapShowNextError();
+      };
+      sap.m.MessageBox.error(q.s, o);
+    }
+    function sapShowError(oXHR, sFallback, oOpts) {
+      var s = sapErrMsg(oXHR, sFallback);
+      if (_aSapErrQ.some(function (q) { return q.s === s; })) return;
+      _aSapErrQ.push({ s: s, o: oOpts || {} });
+      if (_aSapErrQ.length === 1) sapShowNextError();
+    }
+
     return Controller.extend("productionconfirmation.controller.View1", {
       // ── Formatters ──────────────────────────────────────────────────
       // Converts an ISO-8601 duration ("PT02H30M00S") into "HH:MM" for
@@ -353,6 +413,7 @@ sap.ui.define(
             }
           }.bind(this),
           error: function (oXHR, sStatus, sError) {
+            sapShowError(oXHR, "Could not load Shift list.");
             console.log("Shift list error:", oXHR, sStatus, sError);
             if (fnCallback) {
               fnCallback();
@@ -642,7 +703,7 @@ sap.ui.define(
               var oResp = JSON.parse(oError.responseText);
               sMsg = oResp.message || sMsg;
             } catch (e) {}
-            sap.m.MessageBox.error(sMsg);
+            sapShowError(oError, sMsg);
           },
         });
       },
@@ -764,7 +825,7 @@ sap.ui.define(
               sStatus,
               sError,
             );
-            MessageBox.error("Failed to fetch value help data.");
+            sapShowError(oXHR, "Failed to fetch value help data.");
           },
           complete: function () {
             oView.setBusy(false);
@@ -930,8 +991,8 @@ sap.ui.define(
             }
           },
           error: function (oXHR, sStatus, sError) {
-            console.log(
-              "Order details (operations preview) error:",
+            sapShowError(oXHR, "Could not load Order details (operations preview).");
+            console.log("Order details (operations preview) error:",
               oXHR,
               sStatus,
               sError,
@@ -1418,6 +1479,7 @@ sap.ui.define(
             }
           }.bind(this),
           error: function (oXHR, sStatus, sError) {
+            sapShowError(oXHR, "Could not load Activity details.");
             console.log("Activity details error:", oXHR, sStatus, sError);
           },
         });
@@ -1545,7 +1607,7 @@ sap.ui.define(
           }.bind(this),
           error: function (oXHR, sStatus, sError) {
             console.log("Consumption details error:", oXHR, sStatus, sError);
-            MessageBox.error("Failed to fetch consumption details.");
+            sapShowError(oXHR, "Failed to fetch consumption details.");
           },
           complete: function () {
             oView.setBusy(false);
@@ -2276,13 +2338,12 @@ sap.ui.define(
             });
           }.bind(this),
           error: function (oXHR, sStatus, sError) {
-            console.log(
-              "Order confirmation submit error:",
+            console.log("Order confirmation submit error:",
               oXHR,
               sStatus,
               sError,
             );
-            MessageBox.error("Failed to submit order confirmation.");
+            sapShowError(oXHR, "Failed to submit order confirmation.");
           },
           complete: function () {
             oView.setBusy(false);
@@ -2542,6 +2603,7 @@ sap.ui.define(
             this._setReworkPool((oResponse && oResponse.results) || []);
           }.bind(this),
           error: function (oXHR, sStatus, sError) {
+            sapShowError(oXHR, "Could not load Rework pool.");
             console.log("Rework pool error:", oXHR, sStatus, sError);
           },
         });
@@ -2575,6 +2637,7 @@ sap.ui.define(
             );
           }.bind(this),
           error: function (oXHR, sStatus, sError) {
+            sapShowError(oXHR, "Could not refresh rework pool.");
             console.log("Rework pool refresh error:", oXHR, sStatus, sError);
           },
         });
@@ -2611,6 +2674,7 @@ sap.ui.define(
             oView.setModel(new JSONModel({ results: aRows }), "savedReworkModel");
           }.bind(this),
           error: function (oXHR, sStatus, sError) {
+            sapShowError(oXHR, "Could not load Saved rework.");
             console.log("Saved rework error:", oXHR, sStatus, sError);
           },
         });
@@ -2841,7 +2905,7 @@ sap.ui.define(
           }.bind(this),
           error: function (oXHR, sStatus, sError) {
             console.log("Save rework error for " + oPayload.OperEmpid + ":", oXHR, sStatus, sError);
-            MessageBox.error(this._getApiErrorMessage(oXHR), {
+            sapShowError(oXHR, this._getApiErrorMessage(oXHR), {
               title: "Rework Not Saved",
             });
           }.bind(this),
@@ -2892,7 +2956,7 @@ sap.ui.define(
                 }.bind(this),
                 error: function (oXHR, sStatus, sError) {
                   console.log("Delete rework error:", oXHR, sStatus, sError);
-                  MessageBox.error(this._getApiErrorMessage(oXHR), {
+                  sapShowError(oXHR, this._getApiErrorMessage(oXHR), {
                     title: "Rework Not Deleted",
                   });
                 }.bind(this),
@@ -3393,6 +3457,7 @@ sap.ui.define(
             }
           }.bind(this),
           error: function (oXHR, sStatus, sError) {
+            sapShowError(oXHR, "Could not load Order details.");
             console.log("Order details error:", oXHR, sStatus, sError);
             this.getView()
               .getModel("viewModel")
@@ -3476,6 +3541,7 @@ sap.ui.define(
             }
           }.bind(this),
           error: function (oXHR, sStatus, sError) {
+            sapShowError(oXHR, "Could not load Job card details.");
             console.log("Job card details error:", oXHR, sStatus, sError);
             this.getView().setModel(
               new JSONModel({ items: [] }),
