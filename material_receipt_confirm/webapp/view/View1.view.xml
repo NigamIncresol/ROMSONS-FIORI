@@ -24,7 +24,7 @@
                             height="36px"
                             class="sapUiSmallMarginEnd logoRounded"
                         />
-                        <Title text="Receipt Confirmation" />
+                        <Title text="Material Receipt Confirmation" />
                     </HBox>
                 </f:heading>
                 <f:actions>
@@ -55,22 +55,31 @@
                         visible="{= ${appModel>/navType} === 'matDoc' }"
                         class="sapUiSmallMarginEnd"
                     />
-                    <ObjectStatus
+                    <Button
+                        id="empIdBtn"
                         icon="sap-icon://employee"
-                        title="EMP ID"
                         text="{appModel>/employeeId}"
-                        state="Indication20"
-                        inverted="true"
-                        class="sapUiSmallMarginEnd"
-                    />
-                    <ObjectStatus
+                        type="Ghost"
+                        tooltip="Employee Info"
+                        press=".onEmpIdPress"
+                        class="sapUiSmallMarginEnd headerBadgeBtn"
+                    >
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="Low" />
+                        </layoutData>
+                    </Button>
+                    <Button
                         icon="sap-icon://factory"
-                        title="PLANT"
                         text="{appModel>/plant}"
-                        state="Indication20"
-                        inverted="true"
-                        class="sapUiSmallMarginEnd"
-                    />
+                        type="Ghost"
+                        enabled="false"
+                        tooltip="Plant"
+                        class="sapUiSmallMarginEnd headerBadgeBtn"
+                    >
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="Low" />
+                        </layoutData>
+                    </Button>
                     <Button
                         icon="sap-icon://log"
                         text="Logout"
@@ -288,7 +297,7 @@
                                         visible="{= ${matDocModel>/issueItems/length} > 0 }"
                                         selectedKey="{appModel>/itemsView}"
                                         selectionChange=".onItemsViewChange"
-                                        width="17rem"
+                                        width="26rem"
                                     >
                                         <layoutData><FlexItemData shrinkFactor="0" /></layoutData>
                                         <items>
@@ -299,6 +308,10 @@
                                             <SegmentedButtonItem
                                                 key="completed"
                                                 text="{= 'Completed (' + ${matDocModel>/completedCount} + ')' }"
+                                            />
+                                            <SegmentedButtonItem
+                                                key="reversed"
+                                                text="{= 'Reversed (' + ${matDocModel>/reversedCount} + ')' }"
                                             />
                                         </items>
                                     </SegmentedButton>
@@ -337,7 +350,7 @@
                                     id="matDocItemsTable"
                                     visible="{= ${matDocModel>/issueItems/length} > 0 }"
                                     items="{matDocModel>/issueItems}"
-                                    noDataText="{= ${appModel>/itemsView} === 'pending' ? 'No pending items.' : 'No completed items.' }"
+                                    noDataText="{= ${appModel>/itemsView} === 'pending' ? 'No pending items.' : (${appModel>/itemsView} === 'reversed' ? 'No reversed items.' : 'No completed items.') }"
                                     alternateRowColors="true"
                                     sticky="ColumnHeaders"
                                     mode="MultiSelect"
@@ -354,6 +367,8 @@
                                         <Column hAlign="End" width="6rem"><Text text="Received Qty" /></Column>
                                         <Column hAlign="End" width="6rem"><Text text="Target Qty" /></Column>
                                         <Column width="6rem"><Text text="UoM" /></Column>
+                                        <Column width="7rem"><Text text="Reversal Doc" /></Column>
+                                        <Column width="6rem"><Text text="Reversal Year" /></Column>
                                         <Column width="7rem"><Text text="Bags" /></Column>
                                     </columns>
                                     <items>
@@ -369,9 +384,11 @@
                                                     value="{matDocModel>targetQty}"
                                                     type="Number"
                                                     width="8rem"
-                                                    enabled="{= !${appModel>/scanRequired} &amp;&amp; parseFloat(${matDocModel>issuedQty}) !== parseFloat(${matDocModel>receivedQty}) }"
+                                                    enabled="{= !${appModel>/scanRequired} &amp;&amp; ${matDocModel>IsReversed} !== 'X' &amp;&amp; parseFloat(${matDocModel>issuedQty}) !== parseFloat(${matDocModel>receivedQty}) }"
                                                 />
                                                 <Text text="{matDocModel>unit}" />
+                                                <ObjectStatus text="{= ${matDocModel>IsReversed} === 'X' ? ${matDocModel>RevMblnr} : '' }" state="Error" />
+                                                <ObjectStatus text="{= ${matDocModel>IsReversed} === 'X' ? ${matDocModel>RevMjahr} : '' }" state="Error" />
                                                 <Button
                                                     icon="sap-icon://product"
                                                     text="{= ${matDocModel>bags}.length }"

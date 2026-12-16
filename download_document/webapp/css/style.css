@@ -6,25 +6,27 @@
     overflow: hidden;
 }
 
-/* ─── Header badge buttons (EMP ID / Plant) ──────────────── */
+/* ─── Header badge buttons (EMP ID / Plant) — gray pill, same as LoginApp ─── */
 .headerBadgeBtn.sapMBtn .sapMBtnInner {
-    background-color: #e8e8e8 !important;
-    border: 1px solid #c0c0c0 !important;
-    border-radius: 0.25rem !important;
-    color: #000000 !important;
-    font-size: 0.75rem !important;
-    font-weight: 500 !important;
-    height: 1.75rem !important;
-    min-height: 1.75rem !important;
-    padding: 0 0.5rem !important;
+    background: rgb(232, 232, 232) !important;
+    color: rgb(0, 0, 0) !important;
+    border-color: rgb(192, 192, 192) !important;
+    border-radius: 20px !important;
     opacity: 1 !important;
-    cursor: default !important;
 }
 
-.headerBadgeBtn.sapMBtn .sapMBtnIcon,
-.headerBadgeBtn.sapMBtn .sapMBtnText {
-    color: #000000 !important;
-    font-size: 0.75rem !important;
+.headerBadgeBtn.sapMBtn .sapUiIcon {
+    color: rgb(0, 0, 0) !important;
+}
+
+.headerBadgeBtn.sapMBtn:hover .sapMBtnInner {
+    background: rgb(210, 210, 210) !important;
+}
+
+/* Plant badge is display-only (disabled) */
+.headerBadgeBtn.sapMBtnDisabled.sapMBtn {
+    opacity: 1 !important;
+    cursor: default !important;
 }
 
 .pjcPage .sapFDynamicPageTitle,

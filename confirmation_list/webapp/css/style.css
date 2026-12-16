@@ -28,18 +28,6 @@
     background-color: #fffde7 !important;
 }
 
-/* ── Created Log panel header: no background ── */
-.createdLogPanel .sapMPanelHeadingDiv,
-.createdLogPanel .sapMPanelHdr,
-.createdLogPanel .sapMPanelWrappingDivTb,
-.createdLogPanel .sapMPanelHeader,
-.createdLogPanel .sapMPanelHdr .sapMToolBar,
-.createdLogPanel .sapMPanelHeader .sapMToolBar,
-.createdLogPanel .sapMPanelHeaderTB,
-.createdLogPanel .sapMIBar.sapMPanelHeaderTB {
-    background-color: transparent !important;
-}
-
 /* ── Bold issue/order number ── */
 .boldStatus .sapMObjectStatusText {
     font-weight: 900 !important;
@@ -88,4 +76,56 @@ html body .materialTable .sapMInputBaseInner {
 .storagePanel .sapMObjectStatusTitle,
 .storagePanel .sapMObjectStatusText {
     font-size: 0.65rem !important;
+}
+
+/* ── Reversed material line items: light red row ── */
+.materialTable tr[data-reversed="true"],
+.materialTable tr[data-reversed="true"] > td {
+    background-color: #ffe5e5 !important;
+}
+
+/* ── Panel with all items reversed: light red header ── */
+.storagePanel[data-allreversed="true"] .sapMPanelHeadingDiv,
+.storagePanel[data-allreversed="true"] .sapMPanelHdr,
+.storagePanel[data-allreversed="true"] .sapMPanelWrappingDivTb,
+.storagePanel[data-allreversed="true"] .sapMPanelHeader,
+.storagePanel[data-allreversed="true"] .sapMPanelHdr .sapMToolBar,
+.storagePanel[data-allreversed="true"] .sapMPanelHeader .sapMToolBar,
+.storagePanel[data-allreversed="true"] .sapMPanelHeaderTB,
+.storagePanel[data-allreversed="true"] .sapMIBar.sapMPanelHeaderTB {
+    background-color: #ffe5e5 !important;
+}
+
+/* ── Fully reversed panel: light red body, plain table rows ── */
+.storagePanel[data-allreversed="true"],
+.storagePanel[data-allreversed="true"] .sapMPanelContent {
+    background-color: #ffe5e5 !important;
+}
+
+.storagePanel[data-allreversed="true"] .materialTable tr[data-reversed="true"],
+.storagePanel[data-allreversed="true"] .materialTable tr[data-reversed="true"] > td {
+    background-color: var(--sapList_Background) !important;
+}
+
+/* ─── Header badge buttons (EMP ID / Plant) — gray pill, same as LoginApp ─── */
+.headerBadgeBtn.sapMBtn .sapMBtnInner {
+    background: rgb(232, 232, 232) !important;
+    color: rgb(0, 0, 0) !important;
+    border-color: rgb(192, 192, 192) !important;
+    border-radius: 20px !important;
+    opacity: 1 !important;
+}
+
+.headerBadgeBtn.sapMBtn .sapUiIcon {
+    color: rgb(0, 0, 0) !important;
+}
+
+.headerBadgeBtn.sapMBtn:hover .sapMBtnInner {
+    background: rgb(210, 210, 210) !important;
+}
+
+/* Plant badge is display-only (disabled) */
+.headerBadgeBtn.sapMBtnDisabled.sapMBtn {
+    opacity: 1 !important;
+    cursor: default !important;
 }

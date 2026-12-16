@@ -28,22 +28,31 @@
                     </HBox>
                 </f:heading>
                 <f:actions>
-                    <ObjectStatus
+                    <Button
+                        id="empIdBtn"
                         icon="sap-icon://employee"
-                        title="EMP ID"
                         text="{appModel>/employeeId}"
-                        state="Indication20"
-                        inverted="true"
-                        class="sapUiSmallMarginEnd"
-                    />
-                    <ObjectStatus
+                        type="Ghost"
+                        tooltip="Employee Info"
+                        press=".onEmpIdPress"
+                        class="sapUiSmallMarginEnd headerBadgeBtn"
+                    >
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="Low" />
+                        </layoutData>
+                    </Button>
+                    <Button
                         icon="sap-icon://factory"
-                        title="PLANT"
                         text="{appModel>/plant}"
-                        state="Indication20"
-                        inverted="true"
-                        class="sapUiSmallMarginEnd"
-                    />
+                        type="Ghost"
+                        enabled="false"
+                        tooltip="Plant"
+                        class="sapUiSmallMarginEnd headerBadgeBtn"
+                    >
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="Low" />
+                        </layoutData>
+                    </Button>
                     <Button
                         icon="sap-icon://log"
                         text="Logout"
@@ -223,9 +232,18 @@
                                     <Column hAlign="End"><Text text="Issued Qty" /></Column>
                                     <Column hAlign="End"><Text text="Received Qty" /></Column>
                                     <Column width="3rem"><Text text="UoM" /></Column>
+                                    <Column visible="{issueModel>/issue/isReversed}"><Text text="Reversal Doc" /></Column>
+                                    <Column visible="{issueModel>/issue/isReversed}"><Text text="Reversal Year" /></Column>
                                 </columns>
                                 <items>
                                     <ColumnListItem>
+                                        <customData>
+                                            <core:CustomData
+                                                key="reversed"
+                                                value="{= ${issueModel>IsReversed} === 'X' ? 'true' : 'false'}"
+                                                writeToDom="true"
+                                            />
+                                        </customData>
                                         <cells>
                                             <ObjectStatus text="{issueModel>materialDocItem}" state="None" />
                                             <Text text="{issueModel>material}" />
@@ -235,6 +253,8 @@
                                             <ObjectNumber number="{path: 'issueModel>issuedQty', formatter: '.formatQty'}" state="Success" />
                                             <ObjectNumber number="{path: 'issueModel>receivedQty', formatter: '.formatQty'}" state="Warning" />
                                             <Text text="{issueModel>unit}" />
+                                            <ObjectStatus text="{path: 'issueModel>RevMblnr', formatter: '.formatOrNA'}" state="Error" />
+                                            <ObjectStatus text="{path: 'issueModel>RevMjahr', formatter: '.formatOrNA'}" state="Error" />
                                         </cells>
                                     </ColumnListItem>
                                 </items>

@@ -32,7 +32,8 @@
                         icon="sap-icon://employee"
                         text="{appModel>/employeeId}"
                         type="Ghost"
-                        enabled="false"
+                        tooltip="Employee Info"
+                        press=".onEmpIdPress"
                         class="sapUiSmallMarginEnd headerBadgeBtn"
                     >
                         <layoutData>

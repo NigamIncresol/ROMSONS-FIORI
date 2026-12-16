@@ -23,26 +23,35 @@
                             height="36px"
                             class="sapUiSmallMarginEnd logoRounded"
                         />
-                        <Title text="Confirmation List View" />
+                        <Title text="Material Receipt Conf. List" />
                     </HBox>
                 </f:heading>
                 <f:actions>
-                    <ObjectStatus
+                    <Button
+                        id="empIdBtn"
                         icon="sap-icon://employee"
-                        title="EMP ID"
                         text="{appModel>/employeeId}"
-                        state="Indication20"
-                        inverted="true"
-                        class="sapUiSmallMarginEnd"
-                    />
-                    <ObjectStatus
+                        type="Ghost"
+                        tooltip="Employee Info"
+                        press=".onEmpIdPress"
+                        class="sapUiSmallMarginEnd headerBadgeBtn"
+                    >
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="Low" />
+                        </layoutData>
+                    </Button>
+                    <Button
                         icon="sap-icon://factory"
-                        title="PLANT"
                         text="{appModel>/plant}"
-                        state="Indication20"
-                        inverted="true"
-                        class="sapUiSmallMarginEnd"
-                    />
+                        type="Ghost"
+                        enabled="false"
+                        tooltip="Plant"
+                        class="sapUiSmallMarginEnd headerBadgeBtn"
+                    >
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="Low" />
+                        </layoutData>
+                    </Button>
                     <Button
                         icon="sap-icon://log"
                         text="Logout"
@@ -311,6 +320,13 @@
                             expanded="{confirmationsModel>expanded}"
                             class="sapUiSmallMarginBottom storagePanel"
                         >
+                            <customData>
+                                <core:CustomData
+                                    key="allreversed"
+                                    value="{= ${confirmationsModel>allReversed} ? 'true' : 'false' }"
+                                    writeToDom="true"
+                                />
+                            </customData>
                             <headerToolbar>
                                 <Toolbar>
                                     <HBox
@@ -368,61 +384,58 @@
                                 </Toolbar>
                             </headerToolbar>
                             <content>
-                                <Panel
-                                    expandable="false"
-                                    expanded="true"
-                                    headerText="Created Log"
-                                    class="sapUiTinyMarginBottom createdLogPanel"
+                                <HBox
+                                    alignItems="Center"
+                                    wrap="Wrap"
+                                    class="sapUiTinyMarginBottom"
                                 >
-                                    <content>
-                                        <HBox
-                                            alignItems="Center"
-                                            wrap="NoWrap"
-                                        >
-                                            <ObjectStatus
-                                                title="Issue Doc"
-                                                text="{path: 'confirmationsModel>issueDocument', formatter: '.formatIssueNumber'}"
-                                                state="None"
-                                                class="sapUiTinyMarginEnd"
-                                            />
-                                            <ObjectStatus
-                                                title="Issue Doc Year"
-                                                text="{path: 'confirmationsModel>issueDocumentYear', formatter: '.formatOrNA'}"
-                                                state="None"
-                                                class="sapUiTinyMarginEnd"
-                                            />
-                                            <ObjectStatus
-                                                title="Plant"
-                                                text="{path: 'confirmationsModel>plant', formatter: '.formatOrNA'}"
-                                                state="None"
-                                                class="sapUiTinyMarginEnd"
-                                            />
-                                            <ObjectStatus
-                                                title="Employee ID"
-                                                text="{path: 'confirmationsModel>employeeId', formatter: '.formatOrNA'}"
-                                                state="None"
-                                                class="sapUiTinyMarginEnd"
-                                            />
-                                            <ObjectStatus
-                                                title="Created By"
-                                                text="{path: 'confirmationsModel>createdBy', formatter: '.formatOrNA'}"
-                                                state="None"
-                                                class="sapUiTinyMarginEnd"
-                                            />
-                                            <ObjectStatus
-                                                title="Created On"
-                                                text="{path: 'confirmationsModel>createdDate', formatter: '.formatCreatedDate'}"
-                                                state="None"
-                                                class="sapUiTinyMarginEnd"
-                                            />
-                                            <ObjectStatus
-                                                title="Created Time"
-                                                text="{path: 'confirmationsModel>createdTime', formatter: '.formatCreatedTime'}"
-                                                state="None"
-                                            />
-                                        </HBox>
-                                    </content>
-                                </Panel>
+                                    <Title
+                                        text="Created Log"
+                                        level="H5"
+                                        class="sapUiSmallMarginEnd"
+                                    />
+                                    <ObjectStatus
+                                        title="Issue Doc"
+                                        text="{path: 'confirmationsModel>issueDocument', formatter: '.formatIssueNumber'}"
+                                        state="None"
+                                        class="sapUiTinyMarginEnd"
+                                    />
+                                    <ObjectStatus
+                                        title="Issue Doc Year"
+                                        text="{path: 'confirmationsModel>issueDocumentYear', formatter: '.formatOrNA'}"
+                                        state="None"
+                                        class="sapUiTinyMarginEnd"
+                                    />
+                                    <ObjectStatus
+                                        title="Plant"
+                                        text="{path: 'confirmationsModel>plant', formatter: '.formatOrNA'}"
+                                        state="None"
+                                        class="sapUiTinyMarginEnd"
+                                    />
+                                    <ObjectStatus
+                                        title="Employee ID"
+                                        text="{path: 'confirmationsModel>employeeId', formatter: '.formatOrNA'}"
+                                        state="None"
+                                        class="sapUiTinyMarginEnd"
+                                    />
+                                    <ObjectStatus
+                                        title="Created By"
+                                        text="{path: 'confirmationsModel>createdBy', formatter: '.formatOrNA'}"
+                                        state="None"
+                                        class="sapUiTinyMarginEnd"
+                                    />
+                                    <ObjectStatus
+                                        title="Created On"
+                                        text="{path: 'confirmationsModel>createdDate', formatter: '.formatCreatedDate'}"
+                                        state="None"
+                                        class="sapUiTinyMarginEnd"
+                                    />
+                                    <ObjectStatus
+                                        title="Created Time"
+                                        text="{path: 'confirmationsModel>createdTime', formatter: '.formatCreatedTime'}"
+                                        state="None"
+                                    />
+                                </HBox>
                                 <Table
                                     items="{confirmationsModel>items}"
                                     alternateRowColors="true"
@@ -448,9 +461,22 @@
                                         <Column width="3rem">
                                             <Text text="UoM" />
                                         </Column>
+                                        <Column width="9rem">
+                                            <Text text="Reversal Doc" />
+                                        </Column>
+                                        <Column width="7rem">
+                                            <Text text="Reversal Year" />
+                                        </Column>
                                     </columns>
                                     <items>
                                         <ColumnListItem>
+                                            <customData>
+                                                <core:CustomData
+                                                    key="reversed"
+                                                    value="{= ${confirmationsModel>isReversed} ? 'true' : 'false' }"
+                                                    writeToDom="true"
+                                                />
+                                            </customData>
                                             <cells>
                                                 <ObjectStatus
                                                     text="{confirmationsModel>materialDocItem}"
@@ -472,6 +498,14 @@
                                                 <Text
                                                     text="{confirmationsModel>unit}"
                                                 />
+                                                <ObjectStatus
+                                                    text="{confirmationsModel>reversalDoc}"
+                                                    state="Error"
+                                                />
+                                                <ObjectStatus
+                                                    text="{confirmationsModel>reversalYear}"
+                                                    state="Error"
+                                                />
                                             </cells>
                                         </ColumnListItem>
                                     </items>
@@ -484,6 +518,7 @@
                                         icon="sap-icon://print"
                                         text="Print Receipt Slip"
                                         type="Success"
+                                        enabled="{= !${confirmationsModel>allReversed} }"
                                         press=".onPrintMaterialReceiptSlip"
                                     />
                                 </HBox>

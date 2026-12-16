@@ -34,6 +34,7 @@ sap.ui.define(
 
     const ngrokHeaders = {
       "ngrok-skip-browser-warning": "69420",
+      "x-rk-appid": "jobcard_list",
     };
 
     var p2 = function (n) {

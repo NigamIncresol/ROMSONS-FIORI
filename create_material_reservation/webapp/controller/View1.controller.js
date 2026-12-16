@@ -48,6 +48,7 @@ sap.ui.define(
 
     const ngrokHeaders = {
       "ngrok-skip-browser-warning": "69420",
+      "x-rk-appid": "reservation_create",
     };
 
     return Controller.extend("materialrequest.controller.View1", {
@@ -558,7 +559,12 @@ sap.ui.define(
           },
         );
 
-        if (aMissing.length === 0) {
+        // Check app authorization via appIds cookie
+        var sAppIds = oCookies["appIds"] || "";
+        var aAppIds = sAppIds.split(",").map(function (s) { return s.trim(); });
+        var bAuthorized = aAppIds.indexOf("reservation_create") !== -1;
+
+        if (aMissing.length === 0 && bAuthorized) {
           return true;
         }
 
@@ -585,17 +591,28 @@ sap.ui.define(
           document.head.appendChild(oStyle);
         }
 
+        var sTitle, sSubtitle, sHint, sFooter;
+        if (aMissing.length > 0) {
+          sTitle    = "Unauthorized";
+          sSubtitle = "Invalid Login Session";
+          sHint     = "Re-login to continue using the app";
+          sFooter   = "<a href='" + Login_Url + "' style='margin-top:24px;display:inline-block;padding:10px 28px;background:#e00000;color:#fff;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;letter-spacing:.3px;'>Go to Login</a>";
+        } else {
+          sTitle    = "Access Denied";
+          sSubtitle = "You're not authorized to use this app";
+          sHint     = "Contact your administrator to get access";
+          sFooter   = "";
+        }
+
         var oHTML = new HTML({
           content:
             "<div class='unauth-body'>" +
             "<div class='unauth-icon-wrap'><div class='unauth-icon'>&#128274;</div></div>" +
-            "<div class='unauth-title'>Unauthorized</div>" +
-            "<div class='unauth-subtitle'>Invalid Login Session</div>" +
-            "<div class='unauth-hint'>Re-login to continue using the app</div>" +
+            "<div class='unauth-title'>" + sTitle + "</div>" +
+            "<div class='unauth-subtitle'>" + sSubtitle + "</div>" +
+            "<div class='unauth-hint'>" + sHint + "</div>" +
             "<div class='unauth-divider'></div>" +
-            "<a href='" +
-            Login_Url +
-            "' style='margin-top:24px;display:inline-block;padding:10px 28px;background:#e00000;color:#fff;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;letter-spacing:.3px;'>Go to Login</a>" +
+            sFooter +
             "</div>",
         });
 
@@ -907,6 +924,126 @@ sap.ui.define(
         this._loadMaterialRequests();
       },
 
+      // =========================================================
+      // Employee Info Popup (same card as LoginApp launchpad)
+      // =========================================================
+      onEmpIdPress: function (oEvent) {
+        var that = this;
+        var oBtn = oEvent.getSource();
+        var oCookies = this._parseCookies();
+        var sEmpId = oCookies["employeeId"] || "";
+        var sSesId = oCookies["sessionId"] || "";
+
+        if (!sEmpId) {
+          sap.m.MessageBox.error("Employee ID not found in session.");
+          return;
+        }
+
+        // Toggle: pressing again closes an open popup
+        if (this._oEmpPopover && this._oEmpPopover.isOpen()) {
+          this._oEmpPopover.close();
+          return;
+        }
+
+        var esc = function (v) {
+          return String(v === undefined || v === null || v === "" ? "-" : v)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        };
+
+        this.getView().setBusy(true);
+
+        $.ajax({
+          url:
+            Base_url +
+            "/api/employeeinfo/" +
+            encodeURIComponent(sEmpId) +
+            "/" +
+            encodeURIComponent(sSesId),
+          method: "GET",
+          contentType: "application/json",
+          headers: ngrokHeaders,
+
+          success: function (oData) {
+            that.getView().setBusy(false);
+            var d = oData || {};
+
+            // Inject popup CSS once
+            if (!document.getElementById("empInfoCSS")) {
+              var oStyle = document.createElement("style");
+              oStyle.id = "empInfoCSS";
+              oStyle.textContent = [
+                ".empInfoDialog{border-radius:12px!important;box-shadow:0 8px 24px rgba(0,0,0,.12)!important;border:1px solid #e4e6ea!important;}",
+                ".empInfoDialog .sapMPopoverCont{border-radius:12px!important;overflow:hidden!important;}",
+                ".empInfoDialog .sapMPopoverScroll{padding:0!important}",
+                ".empInfo-body{font-family:'72','72full',Arial,sans-serif;background:#ffffff;}",
+                ".empInfo-header{background:#ffffff;padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #f0f0f0;}",
+                ".empInfo-avatar{width:40px;height:40px;border-radius:50%;background:#f2f4f5;display:flex;align-items:center;justify-content:center;font-size:18px;color:#555;flex-shrink:0;}",
+                ".empInfo-name{color:#1a1a1a;font-size:0.95rem;font-weight:700;margin-bottom:1px;}",
+                ".empInfo-id{color:#888;font-size:0.75rem;}",
+                ".empInfo-rows{padding:8px 16px 12px;}",
+                ".empInfo-row{display:flex;justify-content:space-between;align-items:flex-start;padding:7px 0;border-bottom:1px solid #f2f4f5;}",
+                ".empInfo-row:last-child{border-bottom:none;}",
+                ".empInfo-label{font-size:0.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#aaa;min-width:110px;}",
+                ".empInfo-value{font-size:0.8rem;color:#333;font-weight:500;text-align:right;word-break:break-word;max-width:160px;}",
+              ].join("");
+              document.head.appendChild(oStyle);
+            }
+
+            var oHTML = new sap.ui.core.HTML({
+              content:
+                "<div class='empInfo-body'>" +
+                "<div class='empInfo-header'>" +
+                "<div class='empInfo-avatar'>&#128100;</div>" +
+                "<div>" +
+                "<div class='empInfo-name'>" + esc(d.employeeName) + "</div>" +
+                "<div class='empInfo-id'>" + esc(d.employeeId || sEmpId) + "</div>" +
+                "</div>" +
+                "</div>" +
+                "<div class='empInfo-rows'>" +
+                "<div class='empInfo-row'><span class='empInfo-label'>Email</span><span class='empInfo-value'>" + esc(d.email) + "</span></div>" +
+                "<div class='empInfo-row'><span class='empInfo-label'>Employee Type</span><span class='empInfo-value'>" + esc(d.employeeType) + "</span></div>" +
+                "<div class='empInfo-row'><span class='empInfo-label'>Production Role</span><span class='empInfo-value'>" + esc(d.productionRole) + "</span></div>" +
+                "<div class='empInfo-row'><span class='empInfo-label'>Designation</span><span class='empInfo-value'>" + esc(d.officialDesignation) + "</span></div>" +
+                "</div>" +
+                "</div>",
+            });
+
+            var oPopover = new sap.m.Popover({
+              contentWidth: "320px",
+              showHeader: false,
+              showArrow: true,
+              placement: "Bottom",
+              content: [oHTML],
+              afterOpen: function () {
+                oPopover.$().addClass("empInfoDialog");
+              },
+              afterClose: function () {
+                oPopover.destroy();
+                if (that._oEmpPopover === oPopover) {
+                  that._oEmpPopover = null;
+                }
+              },
+            });
+            that._oEmpPopover = oPopover;
+            that.getView().addDependent(oPopover);
+            oPopover.openBy(oBtn);
+          },
+
+          error: function (oError) {
+            that.getView().setBusy(false);
+            var sMsg = "Failed to fetch employee info";
+            try {
+              var oResp = JSON.parse(oError.responseText);
+              sMsg = oResp.message || sMsg;
+            } catch (e) {}
+            sap.m.MessageBox.error(sMsg);
+          },
+        });
+      },
+
       onLogout: function () {
         var oDialog = new Dialog({
           title: "Confirm Logout",
@@ -923,6 +1060,7 @@ sap.ui.define(
               document.cookie = "sessionId=" + sExpired;
               document.cookie = "plant=" + sExpired;
               document.cookie = "username=" + sExpired;
+              document.cookie = "appIds=" + sExpired;
               clearInterval(this._oSessionCheckTimer);
               window.location.href = Login_Url;
             }.bind(this),

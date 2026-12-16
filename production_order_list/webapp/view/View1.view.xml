@@ -31,10 +31,11 @@
                 </f:heading>
                 <f:actions>
                     <Button
+                        id="empIdBtn"
                         icon="sap-icon://employee"
                         text="{appModel>/employeeId}"
                         type="Ghost"
-                        enabled="false"
+                        press=".onEmpIdPress"
                         class="sapUiSmallMarginEnd headerBadgeBtn"
                     >
                         <layoutData>

@@ -84,3 +84,25 @@ html body .materialTable .sapMInputBaseInner {
     border-radius: 0.5rem;
 }
 
+/* ─── Header badge buttons (EMP ID / Plant) — gray pill, same as LoginApp ─── */
+.headerBadgeBtn.sapMBtn .sapMBtnInner {
+    background: rgb(232, 232, 232) !important;
+    color: rgb(0, 0, 0) !important;
+    border-color: rgb(192, 192, 192) !important;
+    border-radius: 20px !important;
+    opacity: 1 !important;
+}
+
+.headerBadgeBtn.sapMBtn .sapUiIcon {
+    color: rgb(0, 0, 0) !important;
+}
+
+.headerBadgeBtn.sapMBtn:hover .sapMBtnInner {
+    background: rgb(210, 210, 210) !important;
+}
+
+/* Plant badge is display-only (disabled) */
+.headerBadgeBtn.sapMBtnDisabled.sapMBtn {
+    opacity: 1 !important;
+    cursor: default !important;
+}

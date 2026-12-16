@@ -25,22 +25,31 @@
                     </HBox>
                 </f:heading>
                 <f:actions>
-                    <ObjectStatus
+                    <Button
+                        id="empIdBtn"
                         icon="sap-icon://employee"
-                        title="EMP ID"
                         text="{appModel>/employeeId}"
-                        state="Indication20"
-                        inverted="true"
-                        class="sapUiSmallMarginEnd"
-                    />
-                    <ObjectStatus
+                        type="Ghost"
+                        tooltip="Employee Info"
+                        press=".onEmpIdPress"
+                        class="sapUiSmallMarginEnd headerBadgeBtn"
+                    >
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="Low" />
+                        </layoutData>
+                    </Button>
+                    <Button
                         icon="sap-icon://factory"
-                        title="PLANT"
                         text="{appModel>/plant}"
-                        state="Indication20"
-                        inverted="true"
-                        class="sapUiSmallMarginEnd"
-                    />
+                        type="Ghost"
+                        enabled="false"
+                        tooltip="Plant"
+                        class="sapUiSmallMarginEnd headerBadgeBtn"
+                    >
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="Low" />
+                        </layoutData>
+                    </Button>
                     <Button
                         icon="sap-icon://log"
                         text="Logout"

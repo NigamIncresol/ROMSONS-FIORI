@@ -152,6 +152,29 @@ sap.ui.define(
             if (oData.status === "S" && !oData.isDefaultPassword) {
               MessageToast.show("Login Successful");
 
+              // Fetch launchpad tiles config
+              $.ajax({
+                url: Base_url + "/api/employeeinfo/launchpadtiles/" + oData.employeeId + "/" + oData.sessionId,
+                method: "GET",
+                contentType: "application/json",
+                success: function (oTiles) {
+                  console.log("Launchpad Tiles Response:", oTiles);
+
+                  var sAppIds = (oTiles.results || []).map(function (t) {
+                    return t.AppId;
+                  }).join(",");
+                  console.log("App IDs:", sAppIds);
+
+                  document.cookie =
+                    "appIds=" +
+                    encodeURIComponent(sAppIds) +
+                    "; " + expires + "; path=/; SameSite=Lax";
+                },
+                error: function (xhr) {
+                  console.log("Launchpad Tiles Error:", xhr);
+                }
+              });
+
               setTimeout(function () {
                 that.getOwnerComponent().getRouter().navTo("RouteView2", {
                   employeeId: oData.employeeId,

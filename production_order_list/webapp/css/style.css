@@ -392,25 +392,49 @@
     font-size: 1.1rem;
 }
 
-/* ─── Header badge buttons (EMP ID / Plant) ──────────────── */
-.headerBadgeBtn.sapMBtn .sapMBtnInner {
-    background-color: #e8e8e8 !important;
-    border: 1px solid #c0c0c0 !important;
-    border-radius: 0.25rem !important;
-    color: #000000 !important;
-    font-size: 0.75rem !important;
-    font-weight: 500 !important;
-    height: 1.75rem !important;
-    min-height: 1.75rem !important;
-    padding: 0 0.5rem !important;
-    opacity: 1 !important;
-    cursor: default !important;
+/* ─── Employee Info Popover ───────────────────────────────── */
+.empPopLabel.sapMLbl {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #89919a;
+    letter-spacing: 0.04em;
+    min-width: 110px;
 }
 
-.headerBadgeBtn.sapMBtn .sapMBtnIcon,
-.headerBadgeBtn.sapMBtn .sapMBtnText {
-    color: #000000 !important;
-    font-size: 0.75rem !important;
+.empPopValue.sapMText {
+    font-size: 0.8rem;
+    color: #32363a;
+    text-align: right;
+}
+
+.sapUiBoldText.sapMText {
+    font-weight: 700;
+    font-size: 1rem;
+    color: #32363a;
+}
+
+/* ─── Header badge buttons (EMP ID / Plant) — gray pill, same as LoginApp ─── */
+.headerBadgeBtn.sapMBtn .sapMBtnInner {
+    background: rgb(232, 232, 232) !important;
+    color: rgb(0, 0, 0) !important;
+    border-color: rgb(192, 192, 192) !important;
+    border-radius: 20px !important;
+    opacity: 1 !important;
+}
+
+.headerBadgeBtn.sapMBtn .sapUiIcon {
+    color: rgb(0, 0, 0) !important;
+}
+
+.headerBadgeBtn.sapMBtn:hover .sapMBtnInner {
+    background: rgb(210, 210, 210) !important;
+}
+
+/* Plant badge is display-only (disabled) */
+.headerBadgeBtn.sapMBtnDisabled.sapMBtn {
+    opacity: 1 !important;
+    cursor: default !important;
 }
 
 /* ─── Dynamic Page Title & Header ────────────────────────── */

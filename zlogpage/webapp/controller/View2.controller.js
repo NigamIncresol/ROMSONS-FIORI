@@ -329,6 +329,119 @@ sap.ui.define(
       // =========================================================
       // Route Matched
       // =========================================================
+      // =========================================================
+      // Tile ID → App Master App ID mapping
+      // =========================================================
+      _oTileAppIdMap: {
+        tileProductionOrderList:    "prod_order_list",
+        tileOperatorAssignment:     "operator_assign",
+        tileJobCardList:            "jobcard_list",
+        tilePrintJobCard:           "jobcard_print",
+        tileCreateReservation:      "reservation_create",
+        tileReservationList:        "reservation_list",
+        tileReservationDetail:      "reservation_detail",
+        tilePrintRequisition:       "reservation_print",
+        tileCreateIssue:            "issue_create",
+        tileIssueList:              "issue_list",
+        tileIssueDetail:            "issue_detail",
+        tilePrintIssue:             "issue_print",
+        tileReceiptConfirmation:    "receipt_confirm",
+        tileReceiptList:            "receipt_list",
+        tilePrintReceiving:         "receipt_print",
+        tileOrderConfirmation:      "order_confirm",
+        tileGRNPost:                "grn_post",
+        tileJobCardConfirmationList:"order_conf_list",
+        tileStockTransfer:          "material_transfer",
+        tileStockReport:            "stock_report",
+        tileOperatorPerformance:    "operator_perf",
+        tileReleaseLogReport:       "order_release_report",
+        tileMaterialDocList:        "material_doc_list"
+      },
+
+      // =========================================================
+      // Apply tile access based on appIds cookie
+      // =========================================================
+      _applyTileAccess: function () {
+        var oCookies = this._parseCookies();
+        var sAppIds = oCookies["appIds"] || "";
+        var aAllowed = sAppIds ? sAppIds.split(",") : [];
+
+        // If no appIds cookie — hide everything and show no-access message
+        if (!sAppIds) {
+          var oMap0 = this._oTileAppIdMap;
+          Object.keys(oMap0).forEach(function (sTileId) {
+            var oTile = this.byId(sTileId);
+            if (oTile) { oTile.setVisible(false); }
+          }.bind(this));
+
+          var aGroups0 = ["grpLabelProductionOrder","grpLabelOperator","grpLabelReservation",
+            "grpLabelIssue","grpLabelConfirmation","grpLabelOrderConf","grpLabelTransfer","grpLabelReports"];
+          aGroups0.forEach(function (sId) {
+            var o = this.byId(sId);
+            if (o) { o.setVisible(false); }
+          }.bind(this));
+
+          if (!this.byId("noAccessMsg")) {
+            var oNoAccess = new sap.m.VBox(this.getView().createId("noAccessMsg"), {
+              alignItems: "Center",
+              justifyContent: "Center",
+              items: [
+                new sap.ui.core.Icon({ src: "sap-icon://locked", size: "3rem", color: "#b0b8c0" }),
+                new sap.m.Title({ text: "No Access Provided", level: "H3" }).addStyleClass("sapUiSmallMarginTop"),
+                new sap.m.Text({ text: "Please contact your administrator for access.", wrapping: true, textAlign: "Center" }).addStyleClass("sapUiSmallMarginTop")
+              ]
+            }).addStyleClass("noAccessPanel");
+            this.byId("launchpadBody").addItem(oNoAccess);
+          }
+          return;
+        }
+
+        var oMap = this._oTileAppIdMap;
+        this._aDisabledTileIds = [];
+        Object.keys(oMap).forEach(function (sTileId) {
+          var sAppId = oMap[sTileId];
+          var oTile = this.byId(sTileId);
+          if (!oTile) { return; }
+          if (aAllowed.indexOf(sAppId) === -1) {
+            this._aDisabledTileIds.push(sTileId);
+            oTile.setVisible(false);
+          } else {
+            oTile.setVisible(true);
+          }
+        }.bind(this));
+
+        // Hide group label + tile row if all tiles in the group are hidden
+        var aGroups = [
+          { label: "grpLabelProductionOrder", box: "grpBoxProductionOrder", tiles: ["tileProductionOrderList"] },
+          { label: "grpLabelOperator",        box: "grpBoxOperator",        tiles: ["tileOperatorAssignment", "tileJobCardList", "tilePrintJobCard"] },
+          { label: "grpLabelReservation",     box: "grpBoxReservation",     tiles: ["tileCreateReservation", "tileReservationList", "tileReservationDetail", "tilePrintRequisition"] },
+          { label: "grpLabelIssue",           box: "grpBoxIssue",           tiles: ["tileCreateIssue", "tileIssueList", "tileIssueDetail", "tilePrintIssue"] },
+          { label: "grpLabelConfirmation",    box: "grpBoxConfirmation",    tiles: ["tileReceiptConfirmation", "tileReceiptList", "tilePrintReceiving"] },
+          { label: "grpLabelOrderConf",       box: "grpBoxOrderConf",       tiles: ["tileOrderConfirmation", "tileGRNPost", "tileJobCardConfirmationList"] },
+          { label: "grpLabelTransfer",        box: "grpBoxTransfer",        tiles: ["tileStockTransfer"] },
+          { label: "grpLabelReports",         box: "grpBoxReports",         tiles: ["tileStockReport", "tileOperatorPerformance", "tileReleaseLogReport", "tileMaterialDocList"] }
+        ];
+
+        aGroups.forEach(function (oGrp) {
+          var bAnyVisible = oGrp.tiles.some(function (sTileId) {
+            var oTile = this.byId(sTileId);
+            return oTile && oTile.getVisible();
+          }.bind(this));
+          var oLabel = this.byId(oGrp.label);
+          var oBox   = this.byId(oGrp.box);
+          if (oLabel) { oLabel.setVisible(bAnyVisible); }
+          if (oBox)   { oBox.setVisible(bAnyVisible); }
+        }.bind(this));
+      },
+
+      // =========================================================
+      // Guard: returns false and silently blocks if tile not allowed
+      // =========================================================
+      _isTileAllowed: function (sTileId) {
+        if (!this._aDisabledTileIds) { return true; }
+        return this._aDisabledTileIds.indexOf(sTileId) === -1;
+      },
+
       _onObjectMatched: function (oEvent) {
         this.sEmployeeId = oEvent.getParameter("arguments").employeeId;
         this.sPlant = oEvent.getParameter("arguments").plant;
@@ -354,6 +467,7 @@ sap.ui.define(
         // Set appModel for header display using cookie value
         var oAppModel = new JSONModel({
           employeeId: this._parseCookies()["employeeId"] || "",
+          plant: this._parseCookies()["plant"] || "",
         });
         this.getView().setModel(oAppModel, "appModel");
 
@@ -361,6 +475,9 @@ sap.ui.define(
         if (!this._enforceSession()) {
           return;
         }
+
+        // Apply tile access control based on allowed appIds
+        this._applyTileAccess();
 
         // Clear any existing timer and start fresh on each navigation to View2
         if (this._oSessionCheckTimer) {
@@ -375,6 +492,7 @@ sap.ui.define(
       // Tile Press — Open Production Orders
       // =========================================================
       onOpenProductionOrders: function () {
+        if (!this._isTileAllowed("tileProductionOrderList")) { return; }
         window.open(Production_Orders_Url, "_blank");
       },
 
@@ -382,6 +500,7 @@ sap.ui.define(
       // Tile Press — Operator Assignment
       // =========================================================
       onOpenOperatorAssignment: function () {
+        if (!this._isTileAllowed("tileOperatorAssignment")) { return; }
         window.open(Operator_Assignment_Url, "_blank");
       },
 
@@ -389,6 +508,7 @@ sap.ui.define(
       // Tile Press — Job Card List View
       // =========================================================
       onOpenJobCardList: function () {
+        if (!this._isTileAllowed("tileJobCardList")) { return; }
         window.open(Job_Card_List_Url, "_blank");
       },
 
@@ -396,6 +516,7 @@ sap.ui.define(
       // Tile Press — Print Job Card
       // =========================================================
       onOpenPrintJobCard: function () {
+        if (!this._isTileAllowed("tilePrintJobCard")) { return; }
         window.open(Print_Job_Card_Url, "_blank");
       },
 
@@ -403,6 +524,7 @@ sap.ui.define(
       // Tile Press — Material Request
       // =========================================================
       onOpenMaterialRequest: function () {
+        if (!this._isTileAllowed("tileCreateReservation")) { return; }
         window.open(Material_Reservation_Url, "_blank");
       },
 
@@ -410,6 +532,7 @@ sap.ui.define(
       // Tile Press — Download Requisition Slip
       // =========================================================
       onOpenDownloadRequisitionSlip: function () {
+        if (!this._isTileAllowed("tilePrintRequisition")) { return; }
         window.open(Download_Requisition_Slip_Url, "_blank");
       },
 
@@ -417,6 +540,7 @@ sap.ui.define(
       // Tile Press — Reservation List
       // =========================================================
       onOpenReservationList: function () {
+        if (!this._isTileAllowed("tileReservationList")) { return; }
         window.open(Reservation_List_Url, "_blank");
       },
 
@@ -424,6 +548,7 @@ sap.ui.define(
       // Tile Press — Show Reservation Details
       // =========================================================
       onOpenReservationDetails: function () {
+        if (!this._isTileAllowed("tileReservationDetail")) { return; }
         window.open(Reservation_Details_Url, "_blank");
       },
 
@@ -431,6 +556,7 @@ sap.ui.define(
       // Tile Press — Issue List View
       // =========================================================
       onOpenIssueList: function () {
+        if (!this._isTileAllowed("tileIssueList")) { return; }
         window.open(Issue_List_Url, "_blank");
       },
 
@@ -438,6 +564,7 @@ sap.ui.define(
       // Tile Press — Print Issue Slip
       // =========================================================
       onOpenPrintIssueSlip: function () {
+        if (!this._isTileAllowed("tilePrintIssue")) { return; }
         window.open(Print_Issue_Slip_Url, "_blank");
       },
 
@@ -445,6 +572,7 @@ sap.ui.define(
       // Tile Press — Issue Detail View
       // =========================================================
       onOpenIssueDetail: function () {
+        if (!this._isTileAllowed("tileIssueDetail")) { return; }
         window.open(Issue_Detail_Url, "_blank");
       },
 
@@ -452,6 +580,7 @@ sap.ui.define(
       // Tile Press — Print Receiving Slip
       // =========================================================
       onOpenPrintReceivingSlip: function () {
+        if (!this._isTileAllowed("tilePrintReceiving")) { return; }
         window.open(Print_Receiving_Slip_Url, "_blank");
       },
 
@@ -459,6 +588,7 @@ sap.ui.define(
       // Tile Press — Production Order Confirmation
       // =========================================================
       onOpenProductionOrderConfirmation: function () {
+        if (!this._isTileAllowed("tileOrderConfirmation")) { return; }
         window.open(Production_Order_Confirmation_Url, "_blank");
       },
 
@@ -466,6 +596,7 @@ sap.ui.define(
       // Tile Press — Order Confirmation List / GRN Post
       // =========================================================
       onOpenOrderConfirmationList: function () {
+        if (!this._isTileAllowed("tileGRNPost")) { return; }
         window.open(Order_Confirmation_List_Url, "_blank");
       },
 
@@ -473,6 +604,7 @@ sap.ui.define(
       // Tile Press — Job Card Confirmation List
       // =========================================================
       onOpenJobCardConfirmationList: function () {
+        if (!this._isTileAllowed("tileJobCardConfirmationList")) { return; }
         window.open(Job_Card_Confirmation_List_Url, "_blank");
       },
 
@@ -480,6 +612,7 @@ sap.ui.define(
       // Tile Press — Transfer Material
       // =========================================================
       onOpenTransferMaterial: function () {
+        if (!this._isTileAllowed("tileStockTransfer")) { return; }
         window.open(Transfer_Material_Url, "_blank");
       },
 
@@ -487,6 +620,7 @@ sap.ui.define(
       // Tile Press — Stock Report
       // =========================================================
       onOpenStockReport: function () {
+        if (!this._isTileAllowed("tileStockReport")) { return; }
         window.open(Stock_Report_Url, "_blank");
       },
 
@@ -494,6 +628,7 @@ sap.ui.define(
       // Tile Press — Operator Performance Report
       // =========================================================
       onOpenOperatorPerformanceReport: function () {
+        if (!this._isTileAllowed("tileOperatorPerformance")) { return; }
         window.open(Operator_Performance_Report_Url, "_blank");
       },
 
@@ -501,6 +636,7 @@ sap.ui.define(
       // Tile Press — Release Log Report
       // =========================================================
       onOpenReleaseLogReport: function () {
+        if (!this._isTileAllowed("tileReleaseLogReport")) { return; }
         window.open(Release_Log_Report_Url, "_blank");
       },
 
@@ -508,6 +644,7 @@ sap.ui.define(
       // Tile Press — Material Document List
       // =========================================================
       onOpenMaterialDocumentList: function () {
+        if (!this._isTileAllowed("tileMaterialDocList")) { return; }
         window.open(Material_Document_List_Url, "_blank");
       },
 
@@ -515,6 +652,7 @@ sap.ui.define(
       // Tile Press — Receipt Confirmation
       // =========================================================
       onOpenReceiptConfirmation: function () {
+        if (!this._isTileAllowed("tileReceiptConfirmation")) { return; }
         window.open(Receipt_Confirmation_Url, "_blank");
       },
 
@@ -522,6 +660,7 @@ sap.ui.define(
       // Tile Press — Confirmation List View
       // =========================================================
       onOpenConfirmationList: function () {
+        if (!this._isTileAllowed("tileReceiptList")) { return; }
         window.open(Confirmation_List_Url, "_blank");
       },
 
@@ -529,6 +668,7 @@ sap.ui.define(
       // Tile Press — Tcreate Material Issue
       // =========================================================
       onOpenCreateMaterialIssue: function () {
+        if (!this._isTileAllowed("tileCreateIssue")) { return; }
         window.open(Create_Issue_Url, "_blank");
       },
 
@@ -546,8 +686,10 @@ sap.ui.define(
 
         this.getView().setBusy(true);
 
+        var sSessionId = this._parseCookies()["sessionId"] || "";
+
         $.ajax({
-          url: Base_url + "/api/employeeinfo/" + sEmployeeId,
+          url: Base_url + "/api/employeeinfo/" + sEmployeeId + "/" + sSessionId,
           method: "GET",
           contentType: "application/json",
 
@@ -653,110 +795,48 @@ sap.ui.define(
       // Logout
       // =========================================================
       onlogoutpress: function () {
-        // =========================================
-        // Get Cookie Function
-        // =========================================
-        function getCookie(name) {
-          var value = "; " + document.cookie;
-
-          var parts = value.split("; " + name + "=");
-
-          if (parts.length === 2) {
-            return decodeURIComponent(parts.pop().split(";").shift());
-          }
-
-          return "";
-        }
-
-        // =========================================
-        // Read Cookies
-        // =========================================
-        var sUser = getCookie("employeeId");
-
-        var sPlant = getCookie("plant");
-
-        var sSessionId = getCookie("sessionId");
-
-        console.log("Employee ID:", sUser);
-
-        console.log("Plant:", sPlant);
-
-        console.log("Session ID:", sSessionId);
-
         var that = this;
 
-        // Show busy indicator
-        this.getView().setBusy(true);
+        MessageBox.confirm("Are you sure you want to logout?", {
+          title: "Confirm Logout",
+          onClose: function (sAction) {
+            if (sAction !== MessageBox.Action.OK) {
+              return;
+            }
 
-        // =========================================
-        // Logout API Call
-        // =========================================
-        $.ajax({
-          url: Base_url + "/api/auth/logout",
-
-          method: "PUT",
-
-          contentType: "application/json",
-
-          data: JSON.stringify({
-            employeeId: sUser,
-            plant: sPlant,
-            sessionId: sSessionId,
-          }),
-
-          // =====================================
-          // Success
-          // =====================================
-          success: function (oData) {
-            that.getView().setBusy(false);
-            console.log("Logout Success Response:", oData);
-
-            // Stop session check timer so it doesn't fire on the login page
+            // Stop session check timer
             if (that._oSessionCheckTimer) {
               clearInterval(that._oSessionCheckTimer);
               that._oSessionCheckTimer = null;
             }
 
-            // Clear Employee ID Cookie
-            document.cookie =
-              "employeeId=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+            // Clear cookies
+            document.cookie = "employeeId=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+            document.cookie = "plant=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+            document.cookie = "sessionId=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+            document.cookie = "appIds=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
 
-            // Clear Plant Cookie
-            document.cookie =
-              "plant=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+            MessageToast.show("Logout successful. Redirecting to login page...");
 
-            // Clear Session Cookie
-            document.cookie =
-              "sessionId=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-
-            MessageToast.show(
-              "Logout successful. Redirecting to login page...",
-            );
-
-            // Navigate to Login
             setTimeout(function () {
               that.getOwnerComponent().getRouter().navTo("RouteView1");
             }, 2000);
-          },
 
-          // =====================================
-          // Error
-          // =====================================
-          error: function (oError) {
-            that.getView().setBusy(false);
-            console.log("Logout Error Response:", oError);
-
-            var sMsg = "Logout Failed";
-
-            try {
-              var oResponse = JSON.parse(oError.responseText);
-
-              sMsg = oResponse.message || sMsg;
-            } catch (e) {
-              console.log("Error Parsing Response:", e);
-            }
-
-            MessageBox.error(sMsg);
+            // =========================================
+            // Logout API Call (commented out)
+            // =========================================
+            // $.ajax({
+            //   url: Base_url + "/api/auth/logout",
+            //   method: "PUT",
+            //   contentType: "application/json",
+            //   data: JSON.stringify({
+            //     employeeId: getCookie("employeeId"),
+            //     plant: getCookie("plant"),
+            //     sessionId: getCookie("sessionId"),
+            //   }),
+            //   success: function (oData) { console.log("Logout Success:", oData); },
+            //   error: function (oError) { console.log("Logout Error:", oError); }
+            // });
           },
         });
       },

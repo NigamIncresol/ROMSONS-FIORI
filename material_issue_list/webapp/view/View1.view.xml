@@ -28,22 +28,31 @@
                 </f:heading>
 
                 <f:actions>
-                    <ObjectStatus
+                    <Button
+                        id="empIdBtn"
                         icon="sap-icon://employee"
-                        title="EMP ID"
                         text="{appModel>/employeeId}"
-                        state="Indication20"
-                        inverted="true"
-                        class="sapUiSmallMarginEnd"
-                    />
-                    <ObjectStatus
+                        type="Ghost"
+                        tooltip="Employee Info"
+                        press=".onEmpIdPress"
+                        class="sapUiSmallMarginEnd headerBadgeBtn"
+                    >
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="Low" />
+                        </layoutData>
+                    </Button>
+                    <Button
                         icon="sap-icon://factory"
-                        title="PLANT"
                         text="{appModel>/plant}"
-                        state="Indication20"
-                        inverted="true"
-                        class="sapUiSmallMarginEnd"
-                    />
+                        type="Ghost"
+                        enabled="false"
+                        tooltip="Plant"
+                        class="sapUiSmallMarginEnd headerBadgeBtn"
+                    >
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="Low" />
+                        </layoutData>
+                    </Button>
                     <Button
                         icon="sap-icon://log"
                         text="Logout"
@@ -303,6 +312,13 @@
                             expanded="false"
                             class="sapUiSmallMarginBottom storagePanel"
                         >
+                            <customData>
+                                <core:CustomData
+                                    key="reversed"
+                                    value="{= ${materialsModel>rcptStatus} === 'REVERSED' ? 'true' : 'false' }"
+                                    writeToDom="true"
+                                />
+                            </customData>
                             <headerToolbar>
                                 <Toolbar>
                                     <HBox
@@ -375,49 +391,41 @@
                                 </Toolbar>
                             </headerToolbar>
                             <content>
-                                <Panel
-                                    expandable="false"
-                                    expanded="true"
-                                    headerText="Created Log"
-                                    class="sapUiTinyMarginBottom createdLogPanel"
+                                <HBox
+                                    alignItems="Center"
+                                    wrap="Wrap"
+                                    class="sapUiTinyMarginBottom"
                                 >
-                                    <content>
-                                        <HBox
-                                            alignItems="Center"
-                                            wrap="NoWrap"
-                                        >
-                                            <ObjectStatus
-                                                title="Plant"
-                                                text="{path: 'materialsModel>plant', formatter: '.formatOrNA'}"
-                                                state="None"
-                                                class="sapUiTinyMarginEnd"
-                                            />
-                                            <ObjectStatus
-                                                title="Employee ID"
-                                                text="{path: 'materialsModel>employeeId', formatter: '.formatOrNA'}"
-                                                state="None"
-                                                class="sapUiTinyMarginEnd"
-                                            />
-                                            <ObjectStatus
-                                                title="Created By"
-                                                text="{path: 'materialsModel>createdBy', formatter: '.formatOrNA'}"
-                                                state="None"
-                                                class="sapUiTinyMarginEnd"
-                                            />
-                                            <ObjectStatus
-                                                title="Created On"
-                                                text="{path: 'materialsModel>createdDate', formatter: '.formatCreatedDate'}"
-                                                state="None"
-                                                class="sapUiTinyMarginEnd"
-                                            />
-                                            <ObjectStatus
-                                                title="Created Time"
-                                                text="{path: 'materialsModel>createdTime', formatter: '.formatCreatedTime'}"
-                                                state="None"
-                                            />
-                                        </HBox>
-                                    </content>
-                                </Panel>
+                                    <Title
+                                        text="Created Log"
+                                        level="H6"
+                                        class="sapUiSmallMarginEnd"
+                                    />
+                                    <ObjectStatus
+                                        title="Plant"
+                                        text="{path: 'materialsModel>plant', formatter: '.formatOrNA'}"
+                                        class="sapUiTinyMarginEnd"
+                                    />
+                                    <ObjectStatus
+                                        title="Employee ID"
+                                        text="{path: 'materialsModel>employeeId', formatter: '.formatOrNA'}"
+                                        class="sapUiTinyMarginEnd"
+                                    />
+                                    <ObjectStatus
+                                        title="Created By"
+                                        text="{path: 'materialsModel>createdBy', formatter: '.formatOrNA'}"
+                                        class="sapUiTinyMarginEnd"
+                                    />
+                                    <ObjectStatus
+                                        title="Created On"
+                                        text="{path: 'materialsModel>createdDate', formatter: '.formatCreatedDate'}"
+                                        class="sapUiTinyMarginEnd"
+                                    />
+                                    <ObjectStatus
+                                        title="Created Time"
+                                        text="{path: 'materialsModel>createdTime', formatter: '.formatCreatedTime'}"
+                                    />
+                                </HBox>
                                 <Table
                                     items="{materialsModel>items}"
                                     alternateRowColors="true"
@@ -448,6 +456,12 @@
                                         </Column>
                                         <Column width="3rem">
                                             <Text text="UoM" />
+                                        </Column>
+                                        <Column width="8rem">
+                                            <Text text="Reversal Doc" />
+                                        </Column>
+                                        <Column width="6rem">
+                                            <Text text="Reversal Year" />
                                         </Column>
                                     </columns>
                                     <items>
@@ -481,6 +495,14 @@
                                                 <Text
                                                     text="{materialsModel>unit}"
                                                 />
+                                                <ObjectStatus
+                                                    text="{= ${materialsModel>IsReversed} === 'X' ? ${materialsModel>RevMblnr} : '' }"
+                                                    state="Error"
+                                                />
+                                                <ObjectStatus
+                                                    text="{= ${materialsModel>IsReversed} === 'X' ? ${materialsModel>RevMjahr} : '' }"
+                                                    state="Error"
+                                                />
                                             </cells>
                                         </ColumnListItem>
                                     </items>
@@ -494,6 +516,7 @@
                                         icon="sap-icon://print"
                                         type="Success"
                                         class="sapUiTinyMarginEnd"
+                                        enabled="{= !${materialsModel>isReversed} }"
                                         press=".onPrintIssueSlip"
                                     />
                                     <Button
@@ -507,6 +530,7 @@
                                         text="Confirm Receipt"
                                         icon="sap-icon://accept"
                                         type="Success"
+                                        enabled="{= !${materialsModel>isReversed} }"
                                         press=".onCreateConfirm"
                                     />
                                 </HBox>

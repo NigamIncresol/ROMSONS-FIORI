@@ -38,6 +38,18 @@
                         </layoutData>
                     </Button>
                     <Button
+                        icon="sap-icon://factory"
+                        text="{appModel>/plant}"
+                        type="Ghost"
+                        enabled="false"
+                        tooltip="Plant"
+                        class="headerBadgeBtn sapUiSmallMarginEnd"
+                    >
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="Low" />
+                        </layoutData>
+                    </Button>
+                    <Button
                         text="Logout"
                         icon="sap-icon://log"
                         type="Negative"
@@ -54,298 +66,328 @@
 
         <!-- CONTENT -->
         <f:content>
-            <VBox class="launchpadBody">
+            <VBox id="launchpadBody" class="launchpadBody">
+
                 <!-- ── Production Order ── -->
-                <Label
-                    text="Production Order"
-                    class="launchpadGroupTitle"
-                />
-                <HBox
-                    wrap="Wrap"
-                    class="launchpadTileGrid sapUiSmallMarginBottom"
-                >
-                    <GenericTile
-                        header="Production Order List"
-                        frameType="OneByOne"
-                        press="onOpenProductionOrders"
+                <VBox id="grpLabelProductionOrder" class="launchpadGroup">
+                    <Label text="Production Order" class="launchpadGroupTitle" />
+                    <HBox
+                        id="grpBoxProductionOrder"
+                        wrap="Wrap"
+                        class="launchpadTileGrid"
                     >
-                        <TileContent>
-                            <ImageContent src="sap-icon://factory" />
-                        </TileContent>
-                    </GenericTile>
-                </HBox>
+                        <GenericTile
+                            id="tileProductionOrderList"
+                            header="Production Order List"
+                            frameType="OneByOne"
+                            press="onOpenProductionOrders"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://factory" />
+                            </TileContent>
+                        </GenericTile>
+                    </HBox>
+                </VBox>
 
                 <!-- ── Operator ── -->
-                <Label
-                    text="Operator"
-                    class="launchpadGroupTitle"
-                />
-                <HBox
-                    wrap="Wrap"
-                    class="launchpadTileGrid sapUiSmallMarginBottom"
-                >
-                    <GenericTile
-                        header="Create Operator Assignment"
-                        frameType="OneByOne"
-                        press="onOpenOperatorAssignment"
+                <VBox id="grpLabelOperator" class="launchpadGroup">
+                    <Label text="Operator Management" class="launchpadGroupTitle" />
+                    <HBox
+                        id="grpBoxOperator"
+                        wrap="Wrap"
+                        class="launchpadTileGrid"
                     >
-                        <TileContent>
-                            <ImageContent src="sap-icon://group" />
-                        </TileContent>
-                    </GenericTile>
+                        <GenericTile
+                            id="tileOperatorAssignment"
+                            header="Create Operator Assignment"
+                            frameType="OneByOne"
+                            press="onOpenOperatorAssignment"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://group" />
+                            </TileContent>
+                        </GenericTile>
 
-                    <GenericTile
-                        header="Job Card List View"
-                        frameType="OneByOne"
-                        press="onOpenJobCardList"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://list" />
-                        </TileContent>
-                    </GenericTile>
+                        <GenericTile
+                            id="tileJobCardList"
+                            header="Job Card List View"
+                            frameType="OneByOne"
+                            press="onOpenJobCardList"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://list" />
+                            </TileContent>
+                        </GenericTile>
 
-                    <GenericTile
-                        header="Print Job Card"
-                        frameType="OneByOne"
-                        press="onOpenPrintJobCard"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://print" />
-                        </TileContent>
-                    </GenericTile>
-                </HBox>
+                        <GenericTile
+                            id="tilePrintJobCard"
+                            header="Print Job Card"
+                            frameType="OneByOne"
+                            press="onOpenPrintJobCard"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://print" />
+                            </TileContent>
+                        </GenericTile>
+                    </HBox>
+                </VBox>
 
                 <!-- ── Material Reservation ── -->
-                <Label
-                    text="Material Reservation"
-                    class="launchpadGroupTitle"
-                />
-                <HBox
-                    wrap="Wrap"
-                    class="launchpadTileGrid sapUiSmallMarginBottom"
-                >
-                    <GenericTile
-                        header="Create Material Reservation"
-                        frameType="OneByOne"
-                        press="onOpenMaterialRequest"
+                <VBox id="grpLabelReservation" class="launchpadGroup">
+                    <Label text="Material Reservation" class="launchpadGroupTitle" />
+                    <HBox
+                        id="grpBoxReservation"
+                        wrap="Wrap"
+                        class="launchpadTileGrid"
                     >
-                        <TileContent>
-                            <ImageContent src="sap-icon://cart-4" />
-                        </TileContent>
-                    </GenericTile>
+                        <GenericTile
+                            id="tileCreateReservation"
+                            header="Create Material Reservation"
+                            frameType="OneByOne"
+                            press="onOpenMaterialRequest"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://cart-4" />
+                            </TileContent>
+                        </GenericTile>
 
-                    <GenericTile
-                        header="Reservation List View"
-                        frameType="OneByOne"
-                        press="onOpenReservationList"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://list" />
-                        </TileContent>
-                    </GenericTile>
+                        <GenericTile
+                            id="tileReservationList"
+                            header="Reservation List View"
+                            frameType="OneByOne"
+                            press="onOpenReservationList"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://list" />
+                            </TileContent>
+                        </GenericTile>
 
-                    <GenericTile
-                        header="Reservation Detail View"
-                        frameType="OneByOne"
-                        press="onOpenReservationDetails"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://detail-view" />
-                        </TileContent>
-                    </GenericTile>
+                        <GenericTile
+                            id="tileReservationDetail"
+                            header="Reservation Detail View"
+                            frameType="OneByOne"
+                            press="onOpenReservationDetails"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://detail-view" />
+                            </TileContent>
+                        </GenericTile>
 
-                    <GenericTile
-                        header="Print Requisition Slip"
-                        frameType="OneByOne"
-                        press="onOpenDownloadRequisitionSlip"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://print" />
-                        </TileContent>
-                    </GenericTile>
-                </HBox>
+                        <GenericTile
+                            id="tilePrintRequisition"
+                            header="Print Requisition Slip"
+                            frameType="OneByOne"
+                            press="onOpenDownloadRequisitionSlip"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://print" />
+                            </TileContent>
+                        </GenericTile>
+                    </HBox>
+                </VBox>
 
                 <!-- ── Material Issue ── -->
-                <Label
-                    text="Material Issue"
-                    class="launchpadGroupTitle"
-                />
-                <HBox
-                    wrap="Wrap"
-                    class="launchpadTileGrid sapUiSmallMarginBottom"
-                >
-                    <GenericTile
-                        header="Create Material Issue"
-                        frameType="OneByOne"
-                        press="onOpenCreateMaterialIssue"
+                <VBox id="grpLabelIssue" class="launchpadGroup">
+                    <Label text="Material Issue" class="launchpadGroupTitle" />
+                    <HBox
+                        id="grpBoxIssue"
+                        wrap="Wrap"
+                        class="launchpadTileGrid"
                     >
-                        <TileContent>
-                            <ImageContent src="sap-icon://shipping-status" />
-                        </TileContent>
-                    </GenericTile>
+                        <GenericTile
+                            id="tileCreateIssue"
+                            header="Create Material Issue"
+                            frameType="OneByOne"
+                            press="onOpenCreateMaterialIssue"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://shipping-status" />
+                            </TileContent>
+                        </GenericTile>
 
-                    <GenericTile
-                        header="Issue List View"
-                        frameType="OneByOne"
-                        press="onOpenIssueList"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://list" />
-                        </TileContent>
-                    </GenericTile>
+                        <GenericTile
+                            id="tileIssueList"
+                            header="Issue List View"
+                            frameType="OneByOne"
+                            press="onOpenIssueList"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://list" />
+                            </TileContent>
+                        </GenericTile>
 
-                    <GenericTile
-                        header="Issue Detail View"
-                        frameType="OneByOne"
-                        press="onOpenIssueDetail"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://detail-view" />
-                        </TileContent>
-                    </GenericTile>
+                        <GenericTile
+                            id="tileIssueDetail"
+                            header="Issue Detail View"
+                            frameType="OneByOne"
+                            press="onOpenIssueDetail"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://detail-view" />
+                            </TileContent>
+                        </GenericTile>
 
-                    <GenericTile
-                        header="Print Issue Slip"
-                        frameType="OneByOne"
-                        press="onOpenPrintIssueSlip"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://print" />
-                        </TileContent>
-                    </GenericTile>
-                </HBox>
+                        <GenericTile
+                            id="tilePrintIssue"
+                            header="Print Issue Slip"
+                            frameType="OneByOne"
+                            press="onOpenPrintIssueSlip"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://print" />
+                            </TileContent>
+                        </GenericTile>
+                    </HBox>
+                </VBox>
 
                 <!-- ── Material Confirmation ── -->
-                <Label
-                    text="Material Confirmation"
-                    class="launchpadGroupTitle"
-                />
-                <HBox
-                    wrap="Wrap"
-                    class="launchpadTileGrid sapUiSmallMarginBottom"
-                >
-                    <GenericTile
-                        header="Receipt Confirmation"
-                        frameType="OneByOne"
-                        press="onOpenReceiptConfirmation"
+                <VBox id="grpLabelConfirmation" class="launchpadGroup">
+                    <Label text="Material Confirmation" class="launchpadGroupTitle" />
+                    <HBox
+                        id="grpBoxConfirmation"
+                        wrap="Wrap"
+                        class="launchpadTileGrid"
                     >
-                        <TileContent>
-                            <ImageContent src="sap-icon://accept" />
-                        </TileContent>
-                    </GenericTile>
+                        <GenericTile
+                            id="tileReceiptConfirmation"
+                            header="Material Receipt Confirmation"
+                            frameType="OneByOne"
+                            press="onOpenReceiptConfirmation"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://accept" />
+                            </TileContent>
+                        </GenericTile>
 
-                    <GenericTile
-                        header="Confirmation List View"
-                        frameType="OneByOne"
-                        press="onOpenConfirmationList"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://list" />
-                        </TileContent>
-                    </GenericTile>
+                        <GenericTile
+                            id="tileReceiptList"
+                            header="Material Receipt Conf. List"
+                            frameType="OneByOne"
+                            press="onOpenConfirmationList"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://list" />
+                            </TileContent>
+                        </GenericTile>
 
-                    <GenericTile
-                        header="Print Receiving Slip"
-                        frameType="OneByOne"
-                        press="onOpenPrintReceivingSlip"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://print" />
-                        </TileContent>
-                    </GenericTile>
-                </HBox>
+                        <GenericTile
+                            id="tilePrintReceiving"
+                            header="Print Receiving Slip"
+                            frameType="OneByOne"
+                            press="onOpenPrintReceivingSlip"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://print" />
+                            </TileContent>
+                        </GenericTile>
+                    </HBox>
+                </VBox>
 
                 <!-- ── Order Confirmation ── -->
-                <Label text="Order Confirmation" class="launchpadGroupTitle" />
-                <HBox wrap="Wrap" class="launchpadTileGrid sapUiSmallMarginBottom">
-                    <GenericTile
-                        header="Production Order Confirmation"
-                        frameType="OneByOne"
-                        press="onOpenProductionOrderConfirmation"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://complete" />
-                        </TileContent>
-                    </GenericTile>
+                <VBox id="grpLabelOrderConf" class="launchpadGroup">
+                    <Label text="Order Confirmation" class="launchpadGroupTitle" />
+                    <HBox id="grpBoxOrderConf" wrap="Wrap" class="launchpadTileGrid">
+                        <GenericTile
+                            id="tileOrderConfirmation"
+                            header="Production Order Confirmation"
+                            frameType="OneByOne"
+                            press="onOpenProductionOrderConfirmation"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://complete" />
+                            </TileContent>
+                        </GenericTile>
 
-                    <GenericTile
-                        header="GRN Post"
-                        frameType="OneByOne"
-                        press="onOpenOrderConfirmationList"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://list" />
-                        </TileContent>
-                    </GenericTile>
+                        <GenericTile
+                            id="tileGRNPost"
+                            header="GRN Post"
+                            frameType="OneByOne"
+                            press="onOpenOrderConfirmationList"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://list" />
+                            </TileContent>
+                        </GenericTile>
 
-                    <GenericTile
-                        header="Job Card Confirmation List"
-                        frameType="OneByOne"
-                        press="onOpenJobCardConfirmationList"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://list" />
-                        </TileContent>
-                    </GenericTile>
-                </HBox>
+                        <GenericTile
+                            id="tileJobCardConfirmationList"
+                            header="Job Card Confirmation List"
+                            frameType="OneByOne"
+                            press="onOpenJobCardConfirmationList"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://list" />
+                            </TileContent>
+                        </GenericTile>
+                    </HBox>
+                </VBox>
 
                 <!-- ── Material Transfer ── -->
-                <Label text="Material Transfer" class="launchpadGroupTitle" />
-                <HBox wrap="Wrap" class="launchpadTileGrid sapUiSmallMarginBottom">
-                    <GenericTile
-                        header="Stock Transfer"
-                        frameType="OneByOne"
-                        press="onOpenTransferMaterial"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://move" />
-                        </TileContent>
-                    </GenericTile>
-                </HBox>
+                <VBox id="grpLabelTransfer" class="launchpadGroup">
+                    <Label text="Material Transfer" class="launchpadGroupTitle" />
+                    <HBox id="grpBoxTransfer" wrap="Wrap" class="launchpadTileGrid">
+                        <GenericTile
+                            id="tileStockTransfer"
+                            header="Stock Transfer"
+                            frameType="OneByOne"
+                            press="onOpenTransferMaterial"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://move" />
+                            </TileContent>
+                        </GenericTile>
+                    </HBox>
+                </VBox>
 
                 <!-- ── Reports ── -->
-                <Label text="Reports" class="launchpadGroupTitle" />
-                <HBox wrap="Wrap" class="launchpadTileGrid sapUiSmallMarginBottom">
-                    <GenericTile
-                        header="Stock Report"
-                        frameType="OneByOne"
-                        press="onOpenStockReport"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://bar-chart" />
-                        </TileContent>
-                    </GenericTile>
+                <VBox id="grpLabelReports" class="launchpadGroup">
+                    <Label text="Reports" class="launchpadGroupTitle" />
+                    <HBox id="grpBoxReports" wrap="Wrap" class="launchpadTileGrid">
+                        <GenericTile
+                            id="tileStockReport"
+                            header="Stock Report"
+                            frameType="OneByOne"
+                            press="onOpenStockReport"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://bar-chart" />
+                            </TileContent>
+                        </GenericTile>
 
-                    <GenericTile
-                        header="Operator Performance Report"
-                        frameType="OneByOne"
-                        press="onOpenOperatorPerformanceReport"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://performance" />
-                        </TileContent>
-                    </GenericTile>
+                        <GenericTile
+                            id="tileOperatorPerformance"
+                            header="Operator Performance Report"
+                            frameType="OneByOne"
+                            press="onOpenOperatorPerformanceReport"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://performance" />
+                            </TileContent>
+                        </GenericTile>
 
-                    <GenericTile
-                        header="Release Log Report"
-                        frameType="OneByOne"
-                        press="onOpenReleaseLogReport"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://document-text" />
-                        </TileContent>
-                    </GenericTile>
+                        <GenericTile
+                            id="tileReleaseLogReport"
+                            header="Release Log Report"
+                            frameType="OneByOne"
+                            press="onOpenReleaseLogReport"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://document-text" />
+                            </TileContent>
+                        </GenericTile>
 
-                    <GenericTile
-                        header="Material Document List"
-                        frameType="OneByOne"
-                        press="onOpenMaterialDocumentList"
-                    >
-                        <TileContent>
-                            <ImageContent src="sap-icon://list" />
-                        </TileContent>
-                    </GenericTile>
-                </HBox>
+                        <GenericTile
+                            id="tileMaterialDocList"
+                            header="Material Document List"
+                            frameType="OneByOne"
+                            press="onOpenMaterialDocumentList"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://list" />
+                            </TileContent>
+                        </GenericTile>
+                    </HBox>
+                </VBox>
 
             </VBox>
         </f:content>

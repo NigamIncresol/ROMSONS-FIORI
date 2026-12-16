@@ -59,6 +59,19 @@
     background-color: #fffde7 !important;
 }
 
+/* ── Created Log: smaller font, bold labels ── */
+html body .createdLogPanel .sapMObjectStatus,
+html body .createdLogPanel .sapMObjectStatus *,
+html body .createdLogPanel .sapMObjectStatusText,
+html body .createdLogPanel .sapMObjectStatusTitle {
+    font-size: 0.75rem !important;
+}
+
+html body .createdLogPanel .sapMObjectStatusTitle,
+html body .createdLogPanel .sapMObjectStatusTitle * {
+    font-weight: 700 !important;
+}
+
 /* ── Bold reservation/order number ── */
 .boldStatus .sapMObjectStatusText {
     font-weight: 700 !important;
@@ -83,9 +96,38 @@ html body .materialTable .sapMInputBaseInner {
     font-size: 12px !important;
 }
 
+/* ── Reversed line item: light red row ── */
+.materialTable tr[data-reversed="true"],
+.materialTable tr[data-reversed="true"] td {
+    background-color: #ffebee !important;
+}
+
 /* ── Components table border ── */
 .materialTable {
     border: 1px solid #e0e0e0;
     border-radius: 6px 6px 0 0;
     overflow: hidden;
+}
+
+/* ─── Header badge buttons (EMP ID / Plant) — gray pill, same as LoginApp ─── */
+.headerBadgeBtn.sapMBtn .sapMBtnInner {
+    background: rgb(232, 232, 232) !important;
+    color: rgb(0, 0, 0) !important;
+    border-color: rgb(192, 192, 192) !important;
+    border-radius: 20px !important;
+    opacity: 1 !important;
+}
+
+.headerBadgeBtn.sapMBtn .sapUiIcon {
+    color: rgb(0, 0, 0) !important;
+}
+
+.headerBadgeBtn.sapMBtn:hover .sapMBtnInner {
+    background: rgb(210, 210, 210) !important;
+}
+
+/* Plant badge is display-only (disabled) */
+.headerBadgeBtn.sapMBtnDisabled.sapMBtn {
+    opacity: 1 !important;
+    cursor: default !important;
 }

@@ -22,18 +22,6 @@
     background-color: #fffde7 !important;
 }
 
-/* ── Created Log panel header: no background ── */
-.createdLogPanel .sapMPanelHeadingDiv,
-.createdLogPanel .sapMPanelHdr,
-.createdLogPanel .sapMPanelWrappingDivTb,
-.createdLogPanel .sapMPanelHeader,
-.createdLogPanel .sapMPanelHdr .sapMToolBar,
-.createdLogPanel .sapMPanelHeader .sapMToolBar,
-.createdLogPanel .sapMPanelHeaderTB,
-.createdLogPanel .sapMIBar.sapMPanelHeaderTB {
-    background-color: transparent !important;
-}
-
 /* ── Bold issue/order number ── */
 .boldStatus .sapMObjectStatusText {
     font-weight: 900 !important;
@@ -107,4 +95,48 @@ html body .panelHeaderStatus .sapMObjectStatusText,
 html body .panelHeaderStatus .sapMObjectStatusTextInner,
 html body .boldStatus.panelHeaderStatus .sapMObjectStatusText {
     font-weight: 400 !important;
+}
+
+
+/* ── Reversed panel: light red (incl. expand toggler) ── */
+.storagePanel[data-reversed="true"],
+.storagePanel[data-reversed="true"] > .sapMPanelContent {
+    background-color: #ffe5e5 !important;
+}
+
+.storagePanel[data-reversed="true"] .sapMPanelHeadingDiv,
+.storagePanel[data-reversed="true"] .sapMPanelHdr,
+.storagePanel[data-reversed="true"] .sapMPanelHeaderTB,
+.storagePanel[data-reversed="true"] .sapMPanelWrappingDiv,
+.storagePanel[data-reversed="true"] .sapMPanelWrappingDivTb,
+.storagePanel[data-reversed="true"] .sapMPanelHdr .sapMToolBar,
+.storagePanel[data-reversed="true"] .sapMIBar.sapMPanelHeaderTB,
+.storagePanel[data-reversed="true"] .sapMPanelExpandableIcon,
+.storagePanel[data-reversed="true"] .sapMPanelHdr .sapMBtn,
+.storagePanel[data-reversed="true"] .sapMPanelHeaderTB .sapMBtn,
+.storagePanel[data-reversed="true"] .sapMPanelWrappingDivTb .sapMBtn {
+    background-color: #ffe5e5 !important;
+}
+
+/* ─── Header badge buttons (EMP ID / Plant) — gray pill, same as LoginApp ─── */
+.headerBadgeBtn.sapMBtn .sapMBtnInner {
+    background: rgb(232, 232, 232) !important;
+    color: rgb(0, 0, 0) !important;
+    border-color: rgb(192, 192, 192) !important;
+    border-radius: 20px !important;
+    opacity: 1 !important;
+}
+
+.headerBadgeBtn.sapMBtn .sapUiIcon {
+    color: rgb(0, 0, 0) !important;
+}
+
+.headerBadgeBtn.sapMBtn:hover .sapMBtnInner {
+    background: rgb(210, 210, 210) !important;
+}
+
+/* Plant badge is display-only (disabled) */
+.headerBadgeBtn.sapMBtnDisabled.sapMBtn {
+    opacity: 1 !important;
+    cursor: default !important;
 }
