@@ -849,7 +849,10 @@ sap.ui.define(
         $.ajax({
           url: Base_url + "/api/operatorAssignment/updateOperatorAssignment",
           method: "PUT",
-          headers: ngrokHeaders,
+          headers: Object.assign({}, ngrokHeaders, {
+            "x-rk-empid": oSession.employeeId,
+            "x-rk-sesid": oSession.sessionId,
+          }),
           contentType: "application/json",
           data: JSON.stringify(oPayload),
           success: function () {
@@ -2045,7 +2048,12 @@ sap.ui.define(
         $.ajax({
           url: sUrl,
           method: sMethod,
-          headers: ngrokHeaders,
+          headers: bIsNew
+            ? ngrokHeaders
+            : Object.assign({}, ngrokHeaders, {
+                "x-rk-empid": oSession.employeeId,
+                "x-rk-sesid": oSession.sessionId,
+              }),
           contentType: "application/json",
           data: JSON.stringify(oPayload),
           success: function (oResponse) {

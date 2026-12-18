@@ -18,6 +18,9 @@ sap.ui.define(
     // const Login_Url = "https://romsonsfiori.incresol.com/LoginApp";
     // const Login_Url = "https://webapps.romsons.com/LoginApp/index.html";
 
+    // CheckId of the quantity rule that governs Goods Movement quantities
+    const QTY_RULE_GOODS_MOVEMENT = "CONF_PROP";
+
     const ngrokHeaders = {
       "ngrok-skip-browser-warning": "69420",
       "x-rk-appid": "order_confirm",
@@ -359,6 +362,7 @@ sap.ui.define(
           new JSONModel({ results: [] }),
           "shiftListModel",
         );
+        this._loadQtyRules();
         this._loadShiftList(
           function () {
             if (sOrderId && sUrlDate && sUrlShift) {
@@ -366,6 +370,92 @@ sap.ui.define(
             }
           }.bind(this),
         );
+      },
+
+      // Exec Start / End Time inputs use a fixed "--:--:--" mask so only HH:mm:ss
+      // can be typed. The mask guarantees the shape; here the ranges are
+      // checked (HH 00-23, mm / ss 00-59). A blank or half-filled value is
+      // cleared (blank is allowed - the field is optional).
+      onExecTimeChange: function (oEvent) {
+        this._validateMaskedTime(oEvent.getSource());
+      },
+
+      // Clears a masked time input (control and bound model value).
+      _clearMaskedTime: function (oInput) {
+        oInput.setValue("");
+        var oBinding = oInput.getBinding("value");
+        if (oBinding) { oBinding.setValue(""); }
+      },
+
+      // Checks a "--:--:--" masked input. Returns true only for a complete,
+      // in-range HH:mm:ss value; a blank value is cleared (false, no
+      // message); an invalid one is cleared with an error (false).
+      _validateMaskedTime: function (oInput) {
+        var sVal = String(oInput.getValue() || "");
+        if (sVal === "" || /^[-:]*$/.test(sVal)) {
+          this._clearMaskedTime(oInput);
+          return false;
+        }
+        var m = /^(\d{2}):(\d{2}):(\d{2})$/.exec(sVal);
+        if (!m || +m[1] > 23 || +m[2] > 59 || +m[3] > 59) {
+          this._clearMaskedTime(oInput);
+          MessageBox.error(
+            "Enter the time as HH:mm:ss (00:00:00 to 23:59:59), for example 09:30:00.",
+            { title: "Invalid Time" },
+          );
+          return false;
+        }
+        return true;
+      },
+
+      // Quantity rules for the logged-in employee. The app id travels in the
+      // "x-rk-appid" header (part of ngrokHeaders). Response is only logged.
+      _loadQtyRules: function () {
+        var o = this._getSessionParams();
+        $.ajax({
+          url:
+            Base_url +
+            "/api/employeeinfo/qtyrules/" +
+            encodeURIComponent(o.employeeId) +
+            "/" +
+            encodeURIComponent(o.sessionId),
+          method: "GET",
+          headers: ngrokHeaders,
+          contentType: "application/json",
+          success: function (oResponse) {
+            console.log("Qty rules:", oResponse);
+            var aRules = (oResponse && oResponse.results) || [];
+            var oRule = aRules.filter(function (r) {
+              return r.CheckId === QTY_RULE_GOODS_MOVEMENT;
+            })[0];
+            this._setGoodsMovementRule(oRule);
+          }.bind(this),
+          error: function (oXHR, sStatus, sError) {
+            sapShowError(oXHR, "Could not load quantity rules.");
+            console.log("Qty rules error:", oXHR, sStatus, sError);
+          },
+        });
+      },
+
+      // Goods Movement quantity rule (CheckId CONF_PROP):
+      //  NoLimit = "X"  -> any quantity may be entered
+      //  otherwise      -> quantity <= required qty + TolPct %
+      // No rule loaded -> no cap (previous behaviour).
+      _setGoodsMovementRule: function (oRule) {
+        var bNoLimit = !!oRule && String(oRule.NoLimit).toUpperCase() === "X";
+        var fTol = oRule ? parseFloat(oRule.TolPct) || 0 : 0;
+        var sMsg = "";
+        if (oRule) {
+          sMsg = bNoLimit
+            ? "No quantity limit applies: the required quantity is filled in by default, but you may enter a higher quantity if needed."
+            : fTol > 0
+              ? "Quantity cannot exceed the required quantity by more than " + fTol + "%."
+              : "Quantity cannot exceed the required quantity.";
+        }
+        this._oGoodsMovementRule = oRule
+          ? { noLimit: bNoLimit, tolPct: fTol }
+          : null;
+        this.getView().setModel(new JSONModel({ message: sMsg }), "qtyRuleModel");
       },
 
       // Fetches the plant's shift list to populate the Shift dropdown.
@@ -1043,15 +1133,14 @@ sap.ui.define(
       // Mould orders: Actual Cycle Time must fall within the order's
       // Min/Max Cycle Time; an out-of-range value is rejected and cleared.
       onActualCycleTimeChange: function (oEvent) {
-        var oPicker = oEvent.getSource();
-        var sValue = oEvent.getParameter("value");
-        if (!sValue) {
+        var oInput = oEvent.getSource();
+        if (!this._validateMaskedTime(oInput)) {
           return;
         }
-        var sError = this._checkCycleTimeRange(sValue);
+        var sError = this._checkCycleTimeRange(oInput.getValue());
         if (sError) {
           MessageBox.error(sError, { title: "Invalid Actual Cycle Time" });
-          oPicker.setValue("");
+          this._clearMaskedTime(oInput);
         }
       },
 
@@ -1571,6 +1660,7 @@ sap.ui.define(
             aResults = aResults.map(function (oMatRow) {
               return Object.assign({}, oMatRow, {
                 originalQuantity: oMatRow.Quantity,
+                baseQuantity: oMatRow.Quantity, // required qty from the API
               });
             });
             this._bSelectAllPending = true;
@@ -1629,6 +1719,31 @@ sap.ui.define(
         }
 
         var oConsumptionModel = this.getView().getModel("consumptionModel");
+
+        // Goods Movement quantity rule (CONF_PROP)
+        var fNew = Number(String(oRow.Quantity).replace(/m$/i, ""));
+        var sRuleError = "";
+        if (isNaN(fNew) || fNew < 0) {
+          sRuleError = "Quantity must be a number of 0 or more.";
+        } else if (this._oGoodsMovementRule && !this._oGoodsMovementRule.noLimit) {
+          var fBase = parseFloat(oRow.baseQuantity) || 0;
+          var fMax =
+            Math.round(fBase * (1 + this._oGoodsMovementRule.tolPct / 100) * 1000) / 1000;
+          if (fNew > fMax) {
+            sRuleError =
+              "Quantity for " + oRow.material + " cannot exceed " + fMax + " " + (oRow.unit || "") +
+              " (required " + fBase +
+              (this._oGoodsMovementRule.tolPct > 0
+                ? " + " + this._oGoodsMovementRule.tolPct + "% tolerance"
+                : "") +
+              ").";
+          }
+        }
+        if (sRuleError) {
+          oConsumptionModel.setProperty(sPath + "/Quantity", oRow.originalQuantity);
+          MessageBox.error(sRuleError, { title: "Quantity Not Allowed" });
+          return;
+        }
 
         MessageBox.confirm(
           "Quantity changed for " +
@@ -1811,6 +1926,10 @@ sap.ui.define(
               oXHR,
               sStatus,
               sError,
+            );
+            sapShowError(
+              oXHR,
+              "Could not load batch details for " + oMatRow.material + ".",
             );
             if (!this._oMaterialBatches) {
               this._oMaterialBatches = {};
@@ -2187,6 +2306,7 @@ sap.ui.define(
               sStatus,
               sError,
             );
+            sapShowError(oXHR, "Could not load consumption details.");
             // No consumption found — submit with consumption empty.
             oView.setModel(new JSONModel({ results: [] }), "consumptionModel");
             this._oMaterialBatches = {};

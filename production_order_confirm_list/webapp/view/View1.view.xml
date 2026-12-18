@@ -265,7 +265,7 @@
                 >
                     <headerToolbar>
                         <Toolbar class="pcPanelHeader">
-                            <Title text="Order Confirmation List" level="H5" />
+                            <Title text="Conf. List" level="H5" />
                             <Label text="Operation Status" design="Standard" class="sapUiLargeMarginBegin sapUiTinyMarginEnd" />
                             <Select
                                 id="operationStatusFilter"
@@ -276,11 +276,12 @@
                                 <core:Item key="All" text="All" />
                                 <core:Item key="Final" text="Final" />
                                 <core:Item key="Intermediate" text="Intermediate" />
+                                <core:Item key="Reversed" text="Reversed" />
                             </Select>
                             <ToolbarSpacer />
                             <ObjectStatus
                                 icon="sap-icon://document"
-                                title="Job Card No"
+                                title="Job Card"
                                 text="{orderListModel>/results/0/jobCard}"
                                 state="Indication20"
                                 inverted="true"
@@ -288,59 +289,67 @@
                             />
                             <ObjectStatus
                                 icon="sap-icon://home"
-                                title="House ID"
-                                text="{orderListModel>/results/0/houseId}"
-                                state="Indication20"
-                                inverted="true"
-                                class="sapUiSmallMarginEnd"
-                            />
-                            <ObjectStatus
-                                title="House Desc"
-                                text="{orderListModel>/results/0/houseDesc}"
+                                title="House"
+                                text="{= ${orderListModel>/results/0/houseId} + ' - ' + ${orderListModel>/results/0/houseDesc} }"
                                 state="Indication20"
                                 inverted="true"
                             />
                         </Toolbar>
                     </headerToolbar>
                     <columns>
-                        <Column width="6rem"><Text text="Conf. No" /></Column>
-                        <Column hAlign="Center" width="6rem"><Text text="Counter" /></Column>
-                        <Column hAlign="Center" width="5rem"><Text text="Operation" /></Column>
-                        <Column hAlign="Center" width="8rem"><Text text="Operation Status" /></Column>
-                        <Column hAlign="Center"><Text text="Posting Date" /></Column>
-                        <Column hAlign="Center"><Text text="Exec Start" /></Column>
-                        <Column hAlign="Center"><Text text="Exec End" /></Column>
-                        <Column><Text text="Conf. By" /></Column>
-                        <Column><Text text="GRN By" /></Column>
-                        <Column width="6rem"><Text text="Mat. Doc No" /></Column>
-                        <Column hAlign="Center" width="4.5rem"><Text text="Mat Doc Yr" /></Column>
-                        <Column hAlign="Center"><Text text="View Details" /></Column>
+                        <Column width="7%"><Text text="Conf. No" /></Column>
+                        <Column hAlign="Center" width="6%"><Text text="Counter" /></Column>
+                        <Column hAlign="Center" width="4%"><Text text="Oper." /></Column>
+                        <Column hAlign="Center" width="8%"><Text text="Op. Status" /></Column>
+                        <Column hAlign="Center" width="10%"><Text text="GRN Rev Doc" /></Column>
+                        <Column hAlign="Center" width="7%"><Text text="Posting Date" /></Column>
+                        <Column hAlign="Center" width="9%"><Text text="Exec Start" /></Column>
+                        <Column hAlign="Center" width="9%"><Text text="Exec End" /></Column>
+                        <Column width="7%"><Text text="Conf. By" /></Column>
+                        <Column width="7%"><Text text="GRN By" /></Column>
+                        <Column width="7%"><Text text="Mat. Doc No" /></Column>
+                        <Column hAlign="Center" width="5%"><Text text="Mat Doc Yr" /></Column>
+                        <Column hAlign="Center" width="9%"><Text text="View Details" /></Column>
                     </columns>
                     <items>
                         <ColumnListItem class="pcCompactRow" selected="{orderListModel>selected}">
                             <cells>
-                                <Text text="{orderListModel>confirmationNo}" wrapping="true" />
-                                <Text text="{orderListModel>counter}" wrapping="true" />
-                                <Text text="{path: 'orderListModel>operation', formatter: '.formatOrNA'}" wrapping="true" />
+                                <Text text="{orderListModel>confirmationNo}" wrapping="false" />
+                                <Text text="{orderListModel>counter}" wrapping="false" />
+                                <Text text="{path: 'orderListModel>operation', formatter: '.formatOrNA'}" wrapping="false" />
                                 <ObjectStatus
-                                    text="{= ${orderListModel>isFinalOps} ? 'Final' : 'Intermediate' }"
-                                    state="{= ${orderListModel>isFinalOps} ? 'Success' : 'Warning' }"
+                                    text="{= ${orderListModel>isReversed} ? 'Reversed' : ${orderListModel>isFinalOps} ? 'Final' : 'Intermediate' }"
+                                    state="{= ${orderListModel>isReversed} ? 'Error' : ${orderListModel>isFinalOps} ? 'Success' : 'Warning' }"
                                     inverted="false"
                                 />
-                                <Text text="{path: 'orderListModel>postingDate', formatter: '.formatODataDate'}" wrapping="true" />
-                                <Text text="{parts: [{path: 'orderListModel>execStartDt'}, {path: 'orderListModel>execStartTm'}], formatter: '.formatDateTime'}" wrapping="true" />
-                                <Text text="{parts: [{path: 'orderListModel>execEndDt'}, {path: 'orderListModel>execEndTm'}], formatter: '.formatDateTime'}" wrapping="true" />
-                                <Text text="{path: 'orderListModel>confirmationDoneBy', formatter: '.formatOrNA'}" wrapping="true" />
-                                <Text text="{path: 'orderListModel>grnDoneBy', formatter: '.formatOrNA'}" wrapping="true" />
-                                <Text text="{path: 'orderListModel>materialDocNo', formatter: '.formatOrNA'}" wrapping="true" />
-                                <Text text="{path: 'orderListModel>materialDocYear', formatter: '.formatOrNA'}" wrapping="true" />
-                                <Button
-                                    icon="sap-icon://display-more"
-                                    text="View"
-                                    type="Transparent"
-                                    tooltip="View Confirmation Details"
-                                    press=".onViewConfirmationPress"
+                                <ObjectStatus
+                                    text="{path: 'orderListModel>grnRevDoc', formatter: '.formatOrNA'}"
+                                    state="{= ${orderListModel>grnReversed} ? 'Error' : 'None' }"
+                                    inverted="false"
                                 />
+                                <Text text="{path: 'orderListModel>postingDate', formatter: '.formatODataDate'}" wrapping="false" />
+                                <Text text="{parts: [{path: 'orderListModel>execStartDt'}, {path: 'orderListModel>execStartTm'}], formatter: '.formatDateTime'}" wrapping="false" />
+                                <Text text="{parts: [{path: 'orderListModel>execEndDt'}, {path: 'orderListModel>execEndTm'}], formatter: '.formatDateTime'}" wrapping="false" />
+                                <Text text="{path: 'orderListModel>confirmationDoneBy', formatter: '.formatOrNA'}" wrapping="false" />
+                                <Text text="{path: 'orderListModel>grnDoneBy', formatter: '.formatOrNA'}" wrapping="false" />
+                                <Text text="{path: 'orderListModel>materialDocNo', formatter: '.formatOrNA'}" wrapping="false" />
+                                <Text text="{path: 'orderListModel>materialDocYear', formatter: '.formatOrNA'}" wrapping="false" />
+                                <HBox justifyContent="Center" alignItems="Center">
+                                    <Button
+                                        icon="sap-icon://display-more"
+                                        text="View"
+                                        type="Transparent"
+                                        tooltip="View Confirmation Details"
+                                        press=".onViewConfirmationPress"
+                                    />
+                                    <Button
+                                        icon="sap-icon://history"
+                                        type="Transparent"
+                                        tooltip="GRN History"
+                                        visible="{= ${orderListModel>grHistory}.length > 0 }"
+                                        press=".onGrHistoryPress"
+                                    />
+                                </HBox>
                             </cells>
                         </ColumnListItem>
                     </items>
@@ -395,6 +404,38 @@
                 </content>
                 <beginButton>
                     <Button text="Close" press=".onCloseConfirmationItemsDialog" />
+                </beginButton>
+            </Dialog>
+
+            <!-- ── GRN History popup (NpToGrHistory of the clicked row);
+                 rows are added in onGrHistoryPress ── -->
+            <Dialog
+                id="grHistoryDialog"
+                title="GRN History"
+                contentWidth="900px"
+            >
+                <content>
+                    <Table
+                        id="grHistoryTable"
+                        noDataText="No GRN history found."
+                        class="pcOperatorTable"
+                        alternateRowColors="true"
+                    >
+                        <columns>
+                            <Column><Text text="Mat. Doc" /></Column>
+                            <Column hAlign="Center"><Text text="Year" /></Column>
+                            <Column><Text text="Action" /></Column>
+                            <Column><Text text="Reversal Doc" /></Column>
+                            <Column hAlign="Center"><Text text="Mvt Type" /></Column>
+                            <Column hAlign="End"><Text text="Quantity" /></Column>
+                            <Column hAlign="Center"><Text text="Posting Date" /></Column>
+                            <Column hAlign="Center"><Text text="Created On" /></Column>
+                            <Column hAlign="Center"><Text text="Is Current" /></Column>
+                        </columns>
+                    </Table>
+                </content>
+                <beginButton>
+                    <Button text="Close" press=".onCloseGrHistoryDialog" />
                 </beginButton>
             </Dialog>
         </f:dependents>

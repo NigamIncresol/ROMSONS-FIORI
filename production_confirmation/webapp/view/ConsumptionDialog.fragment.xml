@@ -121,6 +121,15 @@
                         </ColumnListItem>
                     </items>
                 </Table>
+
+                <!-- Goods Movement quantity rule (qtyrules API, CONF_PROP) -->
+                <MessageStrip
+                    text="{qtyRuleModel>/message}"
+                    type="Information"
+                    showIcon="true"
+                    visible="{= !!${qtyRuleModel>/message} }"
+                    class="sapUiSmallMarginTop"
+                />
             </VBox>
         </content>
         <beginButton>

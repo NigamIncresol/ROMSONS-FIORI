@@ -219,7 +219,9 @@ sap.ui.define(
           }.bind(this),
         });
 
-        this._fetchOperationList(sOrderId || "");
+        if (sOrderId) {
+          this._fetchOperationList(sOrderId);
+        }
 
         if (sOrderId || sUrlDate || sUrlShift) {
           this._applyFilters(sOrderId || "", sFilterDate, sUrlShift || "");
@@ -310,7 +312,7 @@ sap.ui.define(
           [];
         var oConfirmedOps = {};
         aResults.forEach(function (oRow) {
-          if (oRow.operation) {
+          if (oRow.operation && !oRow.isReversed) {
             oConfirmedOps[oRow.operation] = true;
           }
         });
@@ -876,6 +878,18 @@ sap.ui.define(
             });
             delete oClean.npToItem;
 
+            // GRN history (NpToGrHistory.results) for the history popup.
+            var aHistory =
+              (oConfirmation.NpToGrHistory &&
+                oConfirmation.NpToGrHistory.results) ||
+              [];
+            oClean.grHistory = aHistory.map(function (oHist) {
+              var oCleanHist = Object.assign({}, oHist);
+              delete oCleanHist.__metadata;
+              return oCleanHist;
+            });
+            delete oClean.NpToGrHistory;
+
             aRows.push(oClean);
           });
         });
@@ -885,19 +899,34 @@ sap.ui.define(
           // start collapsed.
           oRow.expanded = iIndex === 0;
 
+          // GrRev "X" = the GRN document was reversed (reversal doc in
+          // GrRevMblnr/GrRevMjahr), so GRN can be posted again.
+          oRow.grnReversed = oRow.GrRev === "X";
+          oRow.grnRevDoc = oRow.grnReversed
+            ? (oRow.GrRevMblnr || "") +
+              (oRow.GrRevMjahr && oRow.GrRevMjahr !== "0000"
+                ? " / " + oRow.GrRevMjahr
+                : "")
+            : "";
+
           // A GRN document already exists for this confirmation once it
           // has been confirmed by someone AND has a real material doc
-          // no/year.
-          oRow.grnAlreadyCreated = !!(
-            oRow.grnDoneBy &&
-            oRow.materialDocNo &&
-            oRow.materialDocYear &&
-            oRow.materialDocYear !== "0000"
-          );
+          // no/year — unless that GRN has since been reversed.
+          oRow.grnAlreadyCreated =
+            !oRow.grnReversed &&
+            !!(
+              oRow.grnDoneBy &&
+              oRow.materialDocNo &&
+              oRow.materialDocYear &&
+              oRow.materialDocYear !== "0000"
+            );
 
           // status "X" = the final operation for this job card; anything
           // else is an intermediate operation and can't be submitted for GRN.
           oRow.isFinalOps = oRow.status === "X";
+
+          // ConfRev "X" = this confirmation has been reversed.
+          oRow.isReversed = oRow.ConfRev === "X";
 
           // Nothing is pre-selected on load — the user picks which
           // confirmation(s) to submit for GRN.
@@ -1090,12 +1119,24 @@ sap.ui.define(
           return;
         }
 
-        var oFilter = new sap.ui.model.Filter(
-          "isFinalOps",
-          sap.ui.model.FilterOperator.EQ,
-          sKey === "Final",
-        );
-        oBinding.filter([oFilter]);
+        var EQ = sap.ui.model.FilterOperator.EQ;
+
+        // Reversed confirmations (ConfRev = "X") only appear under
+        // "Reversed" (and "All"), never under Final / Intermediate.
+        if (sKey === "Reversed") {
+          oBinding.filter([new sap.ui.model.Filter("isReversed", EQ, true)]);
+          return;
+        }
+
+        oBinding.filter([
+          new sap.ui.model.Filter({
+            filters: [
+              new sap.ui.model.Filter("isReversed", EQ, false),
+              new sap.ui.model.Filter("isFinalOps", EQ, sKey === "Final"),
+            ],
+            and: true,
+          }),
+        ]);
       },
 
       // ── Row selection (Table mode="MultiSelect") — block selecting a
@@ -1123,7 +1164,14 @@ sap.ui.define(
             return;
           }
 
-          if (oRow.grnAlreadyCreated) {
+          if (oRow.isReversed) {
+            oListItem.setSelected(false);
+            oOrderListModel.setProperty(
+              oContext.getPath() + "/selected",
+              false,
+            );
+            sBlockedMsg = "This confirmation is reversed. Cannot select.";
+          } else if (oRow.grnAlreadyCreated) {
             oListItem.setSelected(false);
             oOrderListModel.setProperty(
               oContext.getPath() + "/selected",
@@ -1145,6 +1193,57 @@ sap.ui.define(
         if (sBlockedMsg) {
           sap.m.MessageToast.show(sBlockedMsg);
         }
+      },
+
+      // ── GRN History (popup with the row's NpToGrHistory entries) ──────
+      onGrHistoryPress: function (oEvent) {
+        var oContext = oEvent.getSource().getBindingContext("orderListModel");
+        var oRow = oContext ? oContext.getObject() : null;
+        var aHistory = ((oRow && oRow.grHistory) || []).slice();
+        console.log("GRN history:", aHistory);
+
+        var oTable = this.byId("grHistoryTable");
+        oTable.removeAllItems();
+        aHistory.forEach(function (oHist) {
+          var sRef = oHist.RefMblnr
+            ? oHist.RefMblnr +
+              (oHist.RefMjahr && oHist.RefMjahr !== "0000"
+                ? " / " + oHist.RefMjahr
+                : "")
+            : "NA";
+          oTable.addItem(
+            new sap.m.ColumnListItem({
+              cells: [
+                new sap.m.Text({ text: oHist.Mblnr }),
+                new sap.m.Text({ text: oHist.Mjahr }),
+                new sap.m.Text({ text: oHist.Action }),
+                new sap.m.ObjectStatus({
+                  text: sRef,
+                  state: oHist.RefMblnr ? "Error" : "None",
+                }),
+                new sap.m.Text({ text: oHist.Bwart }),
+                new sap.m.ObjectNumber({
+                  number: oHist.Menge,
+                  unit: oHist.Meins,
+                }),
+                new sap.m.Text({ text: this.formatODataDate(oHist.Budat) }),
+                new sap.m.Text({
+                  text: this.formatDateTime(
+                    oHist.CreatedDate,
+                    oHist.CreatedTime,
+                  ),
+                }),
+                new sap.m.Text({ text: oHist.IsCurrent === "X" ? "Yes" : "No" }),
+              ],
+            }),
+          );
+        }, this);
+
+        this.byId("grHistoryDialog").open();
+      },
+
+      onCloseGrHistoryDialog: function () {
+        this.byId("grHistoryDialog").close();
       },
 
       // ── View Confirmation (popup with the selected row's npToItem data) ──

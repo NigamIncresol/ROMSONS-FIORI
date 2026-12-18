@@ -64,8 +64,16 @@
 }
 
 /* ── Smaller font for table data cells (not headers) ── */
-.pcOperatorTable .sapMListTblCell {
-    font-size: 0.8rem;
+.pcOperatorTable .sapMListTblCell,
+.pcOperatorTable .sapMListTblCell .sapMText,
+.pcOperatorTable .sapMListTblCell .sapMObjStatus,
+.pcOperatorTable .sapMListTblCell .sapMBtnContent {
+    font-size: 0.7rem;
+}
+
+.pcOperatorTable .sapMListTblHeaderCell,
+.pcOperatorTable .sapMListTblHeaderCell .sapMText {
+    font-size: 0.7rem;
 }
 
 /* ── Tighter row padding for the order confirm list ── */

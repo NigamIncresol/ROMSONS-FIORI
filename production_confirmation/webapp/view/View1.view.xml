@@ -511,10 +511,12 @@
                                     />
 
                                     <Label text="Exec Start Time" />
-                                    <TimePicker
+                                    <MaskInput
                                         value="{confirmationHeaderModel>/execStrtTm}"
-                                        valueFormat="HH:mm:ss"
-                                        displayFormat="HH:mm:ss"
+                                        mask="99:99:99"
+                                        placeholderSymbol="-"
+                                        placeholder="--:--:--"
+                                        change=".onExecTimeChange"
                                     />
 
                                     <Label text="Exec End Date" />
@@ -525,10 +527,12 @@
                                     />
 
                                     <Label text="Exec End Time" />
-                                    <TimePicker
+                                    <MaskInput
                                         value="{confirmationHeaderModel>/execEndTm}"
-                                        valueFormat="HH:mm:ss"
-                                        displayFormat="HH:mm:ss"
+                                        mask="99:99:99"
+                                        placeholderSymbol="-"
+                                        placeholder="--:--:--"
+                                        change=".onExecTimeChange"
                                     />
 
                                     <Label text="Break Time" />
@@ -570,10 +574,11 @@
                                         required="true"
                                         visible="{= ${productionOrderModel>/IsMouldOrder} === 'X' }"
                                     />
-                                    <TimePicker
+                                    <MaskInput
                                         value="{confirmationHeaderModel>/actualCycleTime}"
-                                        valueFormat="HH:mm:ss"
-                                        displayFormat="HH:mm:ss"
+                                        mask="99:99:99"
+                                        placeholderSymbol="-"
+                                        placeholder="--:--:--"
                                         change=".onActualCycleTimeChange"
                                         visible="{= ${productionOrderModel>/IsMouldOrder} === 'X' }"
                                     />
@@ -749,10 +754,12 @@
                                     />
 
                                     <Label text="Exec Start Time" />
-                                    <TimePicker
+                                    <MaskInput
                                         value="{reworkHeaderModel>/execStrtTm}"
-                                        valueFormat="HH:mm:ss"
-                                        displayFormat="HH:mm:ss"
+                                        mask="99:99:99"
+                                        placeholderSymbol="-"
+                                        placeholder="--:--:--"
+                                        change=".onExecTimeChange"
                                     />
 
                                     <Label text="Exec End Date" />
@@ -763,10 +770,12 @@
                                     />
 
                                     <Label text="Exec End Time" />
-                                    <TimePicker
+                                    <MaskInput
                                         value="{reworkHeaderModel>/execEndTm}"
-                                        valueFormat="HH:mm:ss"
-                                        displayFormat="HH:mm:ss"
+                                        mask="99:99:99"
+                                        placeholderSymbol="-"
+                                        placeholder="--:--:--"
+                                        change=".onExecTimeChange"
                                     />
                                 </form:content>
                             </form:SimpleForm>

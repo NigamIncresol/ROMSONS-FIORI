@@ -180,9 +180,13 @@ sap.ui.define(
         document.cookie.split(";").forEach(function (sPair) {
           var aParts = sPair.trim().split("=");
           if (aParts.length >= 2) {
-            oCookies[aParts[0].trim()] = decodeURIComponent(
-              aParts.slice(1).join("="),
-            );
+            var sKey = aParts[0].trim();
+            var sVal = aParts.slice(1).join("=");
+            try {
+              oCookies[sKey] = decodeURIComponent(sVal);
+            } catch (e) {
+              oCookies[sKey] = sVal;
+            }
           }
         });
         return oCookies;
@@ -363,11 +367,13 @@ sap.ui.define(
       // =========================================================
       _applyTileAccess: function () {
         var oCookies = this._parseCookies();
+        var bCookieExists = document.cookie.indexOf("appIds=") !== -1;
         var sAppIds = oCookies["appIds"] || "";
         var aAllowed = sAppIds ? sAppIds.split(",") : [];
+        console.log("[TileAccess] cookieExists:", bCookieExists, "| appIds:", sAppIds, "| allowed count:", aAllowed.length);
 
-        // If no appIds cookie — hide everything and show no-access message
-        if (!sAppIds) {
+        // Cookie missing or empty — hide all and show no access message
+        if (!bCookieExists || !sAppIds) {
           var oMap0 = this._oTileAppIdMap;
           Object.keys(oMap0).forEach(function (sTileId) {
             var oTile = this.byId(sTileId);
