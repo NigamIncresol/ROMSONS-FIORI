@@ -21,6 +21,9 @@ sap.ui.define(
     // CheckId of the quantity rule that governs Goods Movement quantities
     const QTY_RULE_GOODS_MOVEMENT = "CONF_PROP";
 
+    // Order type for which the user is asked for Actual Cycle Time (besides mould orders)
+    const ORDER_TYPE_CYCLE_TIME_REQUIRED = "ZP06";
+
     const ngrokHeaders = {
       "ngrok-skip-browser-warning": "69420",
       "x-rk-appid": "order_confirm",
@@ -1137,7 +1140,9 @@ sap.ui.define(
         if (!this._validateMaskedTime(oInput)) {
           return;
         }
-        var sError = this._checkCycleTimeRange(oInput.getValue());
+        var bMould =
+          this.getView().getModel("productionOrderModel").getProperty("/IsMouldOrder") === "X";
+        var sError = bMould ? this._checkCycleTimeRange(oInput.getValue()) : "";
         if (sError) {
           MessageBox.error(sError, { title: "Invalid Actual Cycle Time" });
           this._clearMaskedTime(oInput);
@@ -2164,7 +2169,7 @@ sap.ui.define(
       },
 
       // ── Submit Order Confirmation ──────────────────────────────────────
-      onSubmitOrderConfirmation: function () {
+      onSubmitOrderConfirmation: function (oEvent, bCycleTimeAsked) {
         var oView = this.getView();
         var oHeader = oView.getModel("confirmationHeaderModel").getData();
         var aRows =
@@ -2195,6 +2200,31 @@ sap.ui.define(
             });
             return;
           }
+        }
+
+        // Order type ZP06: cycle time is only asked for, not enforced - the
+        // user may continue without it (no Min/Max range applies here).
+        if (
+          !bCycleTimeAsked &&
+          !bIsMouldOrder &&
+          oView.getModel("productionOrderModel").getProperty("/orderType") ===
+            ORDER_TYPE_CYCLE_TIME_REQUIRED &&
+          !oHeader.actualCycleTime
+        ) {
+          MessageBox.confirm(
+            "Actual Cycle Time has not been entered. Continue without it?",
+            {
+              title: "Actual Cycle Time",
+              actions: [MessageBox.Action.OK, MessageBox.Action.CANCEL],
+              emphasizedAction: MessageBox.Action.CANCEL,
+              onClose: function (sAction) {
+                if (sAction === MessageBox.Action.OK) {
+                  this.onSubmitOrderConfirmation(null, true);
+                }
+              }.bind(this),
+            },
+          );
+          return;
         }
 
         if (aRows.length === 0) {

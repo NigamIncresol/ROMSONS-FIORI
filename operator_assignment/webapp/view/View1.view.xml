@@ -98,19 +98,36 @@
                     class="sapUiSmallMarginBegin sapUiSmallMarginEnd sapUiSmallMarginTop sapUiSmallMarginBottom"
                 >
                     <!-- Left: House Info -->
-                    <HBox alignItems="Center" class="oaChipRow">
-                        <ObjectStatus
-                            title="HOUSE ID"
-                            text="{productionOrderModel>/houseId}"
-                            state="Warning"
-                            class="sapUiSmallMarginEnd"
-                        />
-                        <ObjectStatus
-                            title="HOUSE DESC"
-                            text="{productionOrderModel>/houseDesc}"
-                            state="Warning"
-                        />
-                    </HBox>
+                    <VBox>
+                        <HBox
+                            alignItems="Center"
+                            class="oaChipRow"
+                            visible="{viewModel>/orderLoaded}"
+                        >
+                            <ObjectStatus
+                                title="HOUSE ID"
+                                text="{productionOrderModel>/houseId}"
+                                state="Warning"
+                                class="sapUiSmallMarginEnd"
+                            />
+                            <ObjectStatus
+                                title="HOUSE DESC"
+                                text="{productionOrderModel>/houseDesc}"
+                                state="Warning"
+                            />
+                        </HBox>
+                        <HBox
+                            alignItems="Center"
+                            class="oaChipRow sapUiTinyMarginTop"
+                            visible="{viewModel>/orderLoaded}"
+                        >
+                            <ObjectStatus
+                                title="DEPARTMENT"
+                                text="{= ${productionOrderModel>/Department} ? ${productionOrderModel>/Department} + ' - ' + ((${productionOrderModel>/DepartmentDesc} || '').trim() || 'NA') : 'NA' }"
+                                state="Warning"
+                            />
+                        </HBox>
+                    </VBox>
 
                     <!-- Right: Filters -->
                     <HBox alignItems="End" wrap="Wrap" class="oaChipRow">

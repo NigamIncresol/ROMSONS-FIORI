@@ -619,7 +619,7 @@ sap.ui.define(
           operatorName: i.OperName || "",
           workCenter: i.WorkCenter || "",
           workCenterText: i.WorkCenterText || i.Ltxa1 || "",
-          department: i.Department || "",
+          department: i.Department ? i.Department + " - " + ((i.DepartmentDesc || i.departmentDesc || "").trim() || "NA") : "",
           planHrs: this._fmtDuration(i.Plnhrs, false),
           targetQty: [i.Tgtqty, i.Meins].filter(Boolean).join(" "),
           confirmedQty: [i.Cnfqty, i.Meins].filter(Boolean).join(" "),

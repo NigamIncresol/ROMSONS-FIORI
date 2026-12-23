@@ -28,7 +28,7 @@
                         />
                     </HBox>
                     <Text
-                        text="{= 'House ID: ' + ${operatorAssignmentModel>houseId} }"
+                        text="{= 'Planned Hrs: ' + ${operatorAssignmentModel>plannedHrsFmt} + '  |  Target Qty: ' + ${operatorAssignmentModel>targetQty} + ' ' + ${operatorAssignmentModel>unit} + '  |  Confirmed Qty: ' + ${operatorAssignmentModel>confirmedQty} + ' ' + ${operatorAssignmentModel>unit} }"
                         class="pcOpListDesc"
                     />
                 </VBox>

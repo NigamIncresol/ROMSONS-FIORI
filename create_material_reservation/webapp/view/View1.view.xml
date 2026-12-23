@@ -115,6 +115,11 @@
                         icon="sap-icon://filter"
                         press=".onApplyOrder"
                     />
+                    <Button
+                        text="Clear"
+                        icon="sap-icon://clear-filter"
+                        press=".onClearFilter"
+                    />
                 </HBox>
             </f:DynamicPageHeader>
         </f:header>
@@ -197,7 +202,7 @@
                             </VBox>
                             <VBox class="detailCell">
                                 <core:HTML content="&lt;div class='detailLabel'&gt;Department&lt;/div&gt;" />
-                                <core:HTML content="&lt;div class='detailValue'&gt;{materialsModel>/order/Department}&lt;/div&gt;" />
+                                <Text text="{= ${materialsModel>/order/Department} ? ${materialsModel>/order/Department} + ' - ' + (${materialsModel>/order/DepartmentDesc} || 'NA') : 'NA' }" class="detailValue" />
                             </VBox>
                         </HBox>
 

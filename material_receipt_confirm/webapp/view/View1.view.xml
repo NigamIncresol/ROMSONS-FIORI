@@ -260,6 +260,10 @@
                                         <ObjectStatus text="{matDocModel>/header/plant}" state="Information" inverted="true" />
                                     </VBox>
                                     <VBox class="detailCell">
+                                        <core:HTML content="&lt;div class='detailLabel'&gt;Department&lt;/div&gt;" />
+                                        <Text text="{ parts: ['matDocModel>/header/Department', 'matDocModel>/header/DepartmentDesc'], formatter: '.formatDepartment' }" class="detailValue" />
+                                    </VBox>
+                                    <VBox class="detailCell">
                                         <core:HTML content="&lt;div class='detailLabel'&gt;Employee ID&lt;/div&gt;" />
                                         <core:HTML content="&lt;div class='detailValue'&gt;{matDocModel>/header/employeeId}&lt;/div&gt;" />
                                     </VBox>
@@ -268,12 +272,8 @@
                                         <core:HTML content="&lt;div class='detailValue'&gt;{matDocModel>/header/createdBy}&lt;/div&gt;" />
                                     </VBox>
                                     <VBox class="detailCell">
-                                        <core:HTML content="&lt;div class='detailLabel'&gt;Created Date&lt;/div&gt;" />
-                                        <Text text="{ path: 'matDocModel>/header/createdDate', formatter: '.formatODataDate' }" class="detailValue" />
-                                    </VBox>
-                                    <VBox class="detailCell">
-                                        <core:HTML content="&lt;div class='detailLabel'&gt;Created Time&lt;/div&gt;" />
-                                        <Text text="{ path: 'matDocModel>/header/createdTime', formatter: '.formatODataTime' }" class="detailValue" />
+                                        <core:HTML content="&lt;div class='detailLabel'&gt;Created On&lt;/div&gt;" />
+                                        <Text text="{ parts: ['matDocModel>/header/createdDate', 'matDocModel>/header/createdTime'], formatter: '.formatCreatedOn' }" class="detailValue" />
                                     </VBox>
                                 </HBox>
 
@@ -359,14 +359,14 @@
                                     class="materialTable"
                                 >
                                     <columns>
-                                        <Column width="6rem"><Text text="Item" /></Column>
-                                        <Column width="6rem"><Text text="Material" /></Column>
+                                        <Column width="4rem"><Text text="Item" /></Column>
+                                        <Column width="8rem"><Text text="Material" /></Column>
                                         <Column width="6rem"><Text text="Material Description" /></Column>
                                         <Column width="6rem"><Text text="Batch" /></Column>
                                         <Column hAlign="End" width="6rem"><Text text="Issued Qty" /></Column>
                                         <Column hAlign="End" width="6rem"><Text text="Received Qty" /></Column>
-                                        <Column hAlign="End" width="6rem"><Text text="Target Qty" /></Column>
-                                        <Column width="6rem"><Text text="UoM" /></Column>
+                                        <Column hAlign="End" width="8rem"><Text text="Target Qty" /></Column>
+                                        <Column width="4rem"><Text text="UoM" /></Column>
                                         <Column width="7rem"><Text text="Reversal Doc" /></Column>
                                         <Column width="6rem"><Text text="Reversal Year" /></Column>
                                         <Column width="7rem"><Text text="Bags" /></Column>

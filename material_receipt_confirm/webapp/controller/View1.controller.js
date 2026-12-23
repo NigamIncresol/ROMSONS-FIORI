@@ -1413,6 +1413,21 @@ sap.ui.define(
         return fValue.toLocaleString("en-IN", { maximumFractionDigits: 3 });
       },
 
+      /** "<dept> - <desc>"; "NA" when the description is missing. */
+      formatDepartment: function (sDept, sDesc) {
+        if (!sDept) {
+          return "";
+        }
+        return sDept + " - " + ((sDesc || "").trim() || "NA");
+      },
+
+      /** Combines the OData created date and time into one value. */
+      formatCreatedOn: function (sDate, sTime) {
+        return [this.formatODataDate(sDate), this.formatODataTime(sTime)]
+          .filter(Boolean)
+          .join(" ");
+      },
+
       /**
        * Converts an OData /Date(ms)/ string into a plain date string.
        */

@@ -236,7 +236,7 @@ sap.ui.define(
                 createdDate: oHeader.createdDate || "",
                 createdTime: oHeader.createdTime || "",
                 employeeId: oHeader.employeeId || "",
-                department: oHeader.department || oHeader.Department || "",
+                department: (oHeader.department || oHeader.Department) ? (oHeader.department || oHeader.Department) + " - " + ((oHeader.departmentDesc || oHeader.DepartmentDesc || "").trim() || "NA") : "",
                 houseId: oHeader.houseId || oHeader.HouseId || "",
                 houseDesc: oHeader.houseDesc || oHeader.HouseDesc || "",
                 resStatus:

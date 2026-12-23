@@ -289,6 +289,11 @@
                                 </VBox>
                                 <VBox alignItems="Start">
                                     <layoutData><FlexItemData growFactor="1" baseSize="12.5%" /></layoutData>
+                                    <Label text="Order Type" />
+                                    <ObjectStatus text="{= ${productionOrderModel>/orderType} + (${productionOrderModel>/orderTypeDesc} ? ' - ' + ${productionOrderModel>/orderTypeDesc} : '') }" state="Information" inverted="true" />
+                                </VBox>
+                                <VBox alignItems="Start">
+                                    <layoutData><FlexItemData growFactor="1" baseSize="12.5%" /></layoutData>
                                     <Label text="Status" />
                                     <ObjectStatus text="{productionOrderModel>/statusBadge}" state="{= ${productionOrderModel>/statusBadge} === 'DELAYED' ? 'Error' : 'Success' }" inverted="true" />
                                 </VBox>
@@ -571,8 +576,8 @@
 
                                     <Label
                                         text="Actual Cycle Time"
-                                        required="true"
-                                        visible="{= ${productionOrderModel>/IsMouldOrder} === 'X' }"
+                                        required="{= ${productionOrderModel>/IsMouldOrder} === 'X' }"
+                                        visible="{= ${productionOrderModel>/IsMouldOrder} === 'X' || ${productionOrderModel>/orderType} === 'ZP06' }"
                                     />
                                     <MaskInput
                                         value="{confirmationHeaderModel>/actualCycleTime}"
@@ -580,7 +585,7 @@
                                         placeholderSymbol="-"
                                         placeholder="--:--:--"
                                         change=".onActualCycleTimeChange"
-                                        visible="{= ${productionOrderModel>/IsMouldOrder} === 'X' }"
+                                        visible="{= ${productionOrderModel>/IsMouldOrder} === 'X' || ${productionOrderModel>/orderType} === 'ZP06' }"
                                     />
 
                                     <Label

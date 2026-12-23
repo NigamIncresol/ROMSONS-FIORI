@@ -309,8 +309,8 @@ sap.ui.define(
                     );
                   },
                 );
-                aPanels.forEach(function (oPanel, iIndex) {
-                  oPanel.setExpanded(iIndex === 0);
+                aPanels.forEach(function (oPanel) {
+                  oPanel.setExpanded(false);
                 });
               }.bind(this),
               0,
@@ -1004,6 +1004,17 @@ sap.ui.define(
             that._oOrderVHDialog.setBusy(false);
           },
         });
+      },
+
+      onClearFilter: function () {
+        var oAppModel = this.getView().getModel("appModel");
+        oAppModel.setProperty("/searchOrderId", "");
+        oAppModel.setProperty("/orderId", "");
+        oAppModel.setProperty("/orderLoaded", false);
+        this._sOrderId = "";
+        this.getView().setModel(new JSONModel({ groups: [] }), "materialsModel");
+        var oQrInput = this.byId("qrScanInput");
+        if (oQrInput) { oQrInput.setValue("").focus(); }
       },
 
       onApplyOrder: function () {

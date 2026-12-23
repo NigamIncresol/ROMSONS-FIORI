@@ -95,6 +95,14 @@
                             <customData><core:CustomData key="field" value="house" /></customData>
                         </Input>
                     </VBox>
+                    <VBox class="sapUiSmallMarginEnd sapUiTinyMarginBottom">
+                        <layoutData><FlexItemData growFactor="1" baseSize="0" /></layoutData>
+                        <Label text="Department" />
+                        <Input id="inDepartment" width="100%" showValueHelp="true"
+                            liveChange=".onCriteriaChange" valueHelpRequest=".onValueHelp">
+                            <customData><core:CustomData key="field" value="department" /></customData>
+                        </Input>
+                    </VBox>
                     <HBox class="sapUiTinyMarginBottom">
                         <Button text="Find" icon="sap-icon://search" type="Emphasized"
                             press=".onFind" class="sapUiTinyMarginEnd" />
@@ -114,7 +122,21 @@
                     showIcon="true"
                     class="sapUiSmallMarginBottom"
                 />
-                <HBox justifyContent="End" class="sapUiTinyMarginBottom">
+                <HBox justifyContent="End" alignItems="Center" class="sapUiTinyMarginBottom">
+                    <core:Icon src="sap-icon://table-view" class="sapUiTinyMarginEnd" />
+                    <Text text="{= 'Layout: ' + ${perfModel>/layoutName} }" class="sapUiSmallMarginEnd" />
+                    <Button
+                        text="Column Settings"
+                        icon="sap-icon://action-settings"
+                        class="sapUiTinyMarginEnd"
+                        press=".onColumnSettings"
+                    />
+                    <Button
+                        text="Layouts"
+                        icon="sap-icon://table-view"
+                        class="sapUiTinyMarginEnd"
+                        press=".onLayouts"
+                    />
                     <Button
                         icon="sap-icon://excel-attachment"
                         text="Export as Excel"

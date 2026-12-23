@@ -159,6 +159,8 @@ sap.ui.define(
             filterBannerText: "",
             employeeId: "",
             plant: "",
+            isLoading: true,
+            showEmptyState: false,
           }),
           "appModel",
         );
@@ -203,6 +205,9 @@ sap.ui.define(
           sSessionId;
 
         this.byId("ordersListVBox").setBusy(true);
+        var oAppModel = this.getView().getModel("appModel");
+        oAppModel.setProperty("/isLoading", true);
+        oAppModel.setProperty("/showEmptyState", false);
 
         $.ajax({
           url: sUrl,
@@ -222,6 +227,9 @@ sap.ui.define(
                 this._applyFilters();
                 this._collapseAllPanels();
                 this.byId("ordersListVBox").setBusy(false);
+                var oAppModel = this.getView().getModel("appModel");
+                oAppModel.setProperty("/isLoading", false);
+                oAppModel.setProperty("/showEmptyState", aRaw.length === 0);
                 var oBar = this.byId("titleRefreshBar");
                 if (oBar) {
                   oBar.setBusy(false);
@@ -233,6 +241,9 @@ sap.ui.define(
           error: function (oXHR) {
             sapShowError(oXHR, "Could not load orders. Please try again.");
             this.byId("ordersListVBox").setBusy(false);
+            var oAppModel = this.getView().getModel("appModel");
+            oAppModel.setProperty("/isLoading", false);
+            oAppModel.setProperty("/showEmptyState", false);
             var oBar = this.byId("titleRefreshBar");
             if (oBar) {
               oBar.setBusy(false);

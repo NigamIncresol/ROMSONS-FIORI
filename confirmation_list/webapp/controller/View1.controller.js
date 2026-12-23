@@ -224,7 +224,7 @@ sap.ui.define(
                 reservationNumber: oHeader.reservationNumber || "",
                 issueSloc: oHeader.issueSloc || "",
                 receiveSloc: oHeader.receiveSloc || "",
-                department: oHeader.Department || "",
+                department: oHeader.Department ? oHeader.Department + " - " + ((oHeader.DepartmentDesc || oHeader.departmentDesc || "").trim() || "NA") : "",
                 houseId: oHeader.HouseId || "",
                 houseDesc: oHeader.HouseDesc || "",
                 plant: oHeader.plant || "",

@@ -144,7 +144,25 @@
                     showIcon="true"
                     class="sapUiSmallMarginBottom"
                 />
-                <HBox justifyContent="End" class="sapUiTinyMarginBottom" visible="{gmModel>/loaded}">
+                <HBox justifyContent="End" alignItems="Center" class="sapUiTinyMarginBottom" visible="{gmModel>/loaded}">
+                    <ObjectStatus
+                        icon="sap-icon://table-view"
+                        text="Layout: {gmModel>/layoutName}"
+                        visible="{= !!${gmModel>/layoutName} }"
+                        class="sapUiSmallMarginEnd"
+                    />
+                    <Button
+                        text="Column Settings"
+                        icon="sap-icon://action-settings"
+                        class="sapUiTinyMarginEnd"
+                        press=".onColumnSettings"
+                    />
+                    <Button
+                        text="Layouts"
+                        icon="sap-icon://table-view"
+                        class="sapUiTinyMarginEnd"
+                        press=".onLayouts"
+                    />
                     <Button
                         icon="sap-icon://excel-attachment"
                         text="Export as Excel"

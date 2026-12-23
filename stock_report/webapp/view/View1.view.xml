@@ -197,7 +197,25 @@
                     showIcon="true"
                     class="sapUiSmallMarginBottom"
                 />
-                <HBox justifyContent="End" class="sapUiTinyMarginBottom">
+                <HBox justifyContent="End" alignItems="Center" class="sapUiTinyMarginBottom">
+                    <ObjectStatus
+                        icon="sap-icon://table-view"
+                        text="Layout: {stockModel>/appliedLayout}"
+                        visible="{= !!${stockModel>/appliedLayout} }"
+                        class="sapUiSmallMarginEnd"
+                    />
+                    <Button
+                        text="Column Settings"
+                        icon="sap-icon://action-settings"
+                        class="sapUiTinyMarginEnd"
+                        press=".onColumnSettings"
+                    />
+                    <Button
+                        text="Layouts"
+                        icon="sap-icon://table-view"
+                        class="sapUiTinyMarginEnd"
+                        press=".onLayouts"
+                    />
                     <Button
                         text="Export to Excel"
                         icon="sap-icon://excel-attachment"

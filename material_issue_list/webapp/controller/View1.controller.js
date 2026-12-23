@@ -283,7 +283,7 @@ sap.ui.define(
                 houseDesc: oHeader.HouseDesc || "",
                 rcptStatus: oHeader.RcptStatus || "",
                 isReversed: oHeader.IsReversed === "X",
-                department: oHeader.Department || "",
+                department: oHeader.Department ? oHeader.Department + " - " + ((oHeader.DepartmentDesc || oHeader.departmentDesc || "").trim() || "NA") : "",
                 items: aItems,
               };
             }, this);

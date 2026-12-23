@@ -142,6 +142,7 @@ sap.ui.define(
             _activeDeptPath: null,
             hasUnsavedChanges: false,
             operatorsLoading: false,
+            opAllHouses: false,
             filtersDirty: false,
             appliedPastDate: false,
           }),
@@ -1744,8 +1745,49 @@ sap.ui.define(
             this._oDialog._oCancelButton.setType("Negative");
             this._oDialog._oCancelButton.setIcon("sap-icon://decline");
           }
+          // "All houses" checkbox + Apply button, placed above the list
+          var oAllHouses = new sap.m.CheckBox({
+            text: "Fetch operators from all houses",
+            selected: "{viewModel>/opAllHouses}",
+          });
+          var oApply = new sap.m.Button({
+            text: "Fetch",
+            type: "Emphasized",
+            press: this.onApplyAllHouses.bind(this),
+          });
+          var oBox = new sap.m.HBox({
+            alignItems: "Center",
+            justifyContent: "SpaceBetween",
+            items: [oAllHouses, oApply],
+          }).addStyleClass("oaAllHousesBar");
+          if (this._oDialog._oDialog && this._oDialog._oDialog.insertContent) {
+            this._oDialog._oDialog.insertContent(oBox, 0);
+          }
         }
         this._oDialog.open();
+      },
+
+      onApplyAllHouses: function () {
+        var oModel = this.getView().getModel("viewModel");
+        var sHouseId = this.getView()
+          .getModel("productionOrderModel")
+          .getProperty("/houseId");
+        var sShiftId = oModel.getProperty("/summary/shiftId");
+        if (!sHouseId || !sShiftId) return;
+        var bAll = !!oModel.getProperty("/opAllHouses");
+        if (this._oDialog) this._oDialog.setBusy(true);
+        this._loadOperatorList(
+          sHouseId,
+          sShiftId,
+          function () {
+            if (this._oDialog) this._oDialog.setBusy(false);
+            var iCnt = (oModel.getProperty("/availableOperators") || []).length;
+            sap.m.MessageToast.show(
+              "Fetched " + iCnt + " operator(s)" + (bAll ? " from all houses." : "."),
+            );
+          }.bind(this),
+          bAll,
+        );
       },
 
       onSearchOperator: function (oEvent) {
@@ -1775,6 +1817,11 @@ sap.ui.define(
             ),
             new sap.ui.model.Filter(
               "department",
+              sap.ui.model.FilterOperator.Contains,
+              sValue,
+            ),
+            new sap.ui.model.Filter(
+              "house",
               sap.ui.model.FilterOperator.Contains,
               sValue,
             ),
@@ -1917,7 +1964,8 @@ sap.ui.define(
                   var oAvail = aAvailableOperators.find(function (o) {
                     return o.id === oItem.employeeId;
                   });
-                  var sName = oAvail ? oAvail.name : oItem.employeeId;
+                  var sName =
+                    oItem.employeeName || (oAvail ? oAvail.name : oItem.employeeId);
                   var sDesig = oAvail ? oAvail.designation : "";
                   var fHours = oItem.plannedHrs
                     ? formatter.isoToHours(oItem.plannedHrs)
@@ -2472,7 +2520,7 @@ sap.ui.define(
         });
       },
 
-      _loadOperatorList: function (sHouseId, sShiftId, fnCallback) {
+      _loadOperatorList: function (sHouseId, sShiftId, fnCallback, bAllHouses) {
         var o = this._getSessionParams();
         var sUrl =
           Base_url +
@@ -2490,7 +2538,8 @@ sap.ui.define(
           encodeURIComponent(
             this.getView().getModel("viewModel").getProperty("/appliedDate") +
               "T00:00:00",
-          );
+          ) +
+          (bAllHouses ? "?allHouses=X" : "");
 
         $.ajax({
           url: sUrl,
@@ -2539,7 +2588,8 @@ sap.ui.define(
                 id: o.employeeId,
                 name: o.employeeName,
                 designation: o.roleDesc,
-                department: o.Department || "",
+                department: o.Department ? o.Department + " - " + ((o.DepartmentDesc || o.departmentDesc || "").trim() || "NA") : "",
+                house: o.houseId ? o.houseId + " - " + ((o.houseDesc || "").trim() || "NA") : "",
                 freeHours: fnParseDuration(o.freeHours),
                 freeHoursVal: fVal,
                 totalShiftHours: fnParseDuration(o.totalShiftHours),
@@ -2549,6 +2599,9 @@ sap.ui.define(
             this.getView()
               .getModel("viewModel")
               .setProperty("/availableOperators", aOperators);
+            this.getView()
+              .getModel("viewModel")
+              .setProperty("/opAllHouses", !!bAllHouses);
             if (typeof fnCallback === "function") {
               fnCallback();
             }
@@ -2558,6 +2611,10 @@ sap.ui.define(
               .getModel("viewModel")
               .setProperty("/operatorsLoading", false);
             this.getView().setBusy(false);
+            if (bAllHouses && this._oDialog) this._oDialog.setBusy(false);
+            sapShowError(oXHR, "Failed to fetch operator list.", {
+              title: "Operator List Error",
+            });
           }.bind(this),
           complete: this._onCallComplete.bind(this),
         });

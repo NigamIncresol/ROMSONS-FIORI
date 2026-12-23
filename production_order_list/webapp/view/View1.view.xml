@@ -245,7 +245,7 @@
 
                 <!-- ── Empty state ── -->
                 <VBox
-                    visible="{= ${ordersModel>/orders/length} === 0 }"
+                    visible="{appModel>/showEmptyState}"
                     alignItems="Center"
                     class="sapUiLargeMarginTop sapUiLargeMarginBottom"
                 >
@@ -260,7 +260,7 @@
                         level="H4"
                     />
                     <Text
-                        text="{= ${appModel>/filtersApplied} ? 'No production orders match your current filters.' : 'No production orders found for this user.' }"
+                        text="{= ${appModel>/filtersApplied} ? 'No production orders match your current filters.' : 'No order list found for this user.' }"
                         class="sapUiSmallMarginTop"
                     />
                 </VBox>
@@ -290,9 +290,9 @@
                                         class="sapUiTinyMarginBegin"
                                     />
                                     <ObjectStatus
-                                        text="{ordersModel>Department}"
+                                        text="{= ${ordersModel>Department} + ' - ' + (${ordersModel>DepartmentDesc} ? ${ordersModel>DepartmentDesc} : 'NA') }"
                                         title="Dept"
-                                        tooltip="{ordersModel>Department}"
+                                        tooltip="{= ${ordersModel>Department} + ' - ' + (${ordersModel>DepartmentDesc} ? ${ordersModel>DepartmentDesc} : 'NA') }"
                                         state="None"
                                         class="sapUiTinyMarginBegin"
                                         visible="{= !!${ordersModel>Department} }"

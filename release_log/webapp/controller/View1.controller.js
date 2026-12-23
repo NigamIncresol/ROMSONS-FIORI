@@ -9,6 +9,14 @@ sap.ui.define(
     "sap/m/MessageBox",
     "sap/m/MessageToast",
     "sap/ui/table/Column",
+    "sap/m/Input",
+    "sap/m/Label",
+    "sap/m/List",
+    "sap/m/StandardListItem",
+    "sap/m/ObjectListItem",
+    "sap/m/ObjectStatus",
+    "sap/m/CheckBox",
+    "sap/m/VBox",
   ],
   function (
     Controller,
@@ -20,8 +28,18 @@ sap.ui.define(
     MessageBox,
     MessageToast,
     UiColumn,
+    Input,
+    Label,
+    List,
+    StandardListItem,
+    ObjectListItem,
+    ObjectStatus,
+    CheckBox,
+    VBox,
   ) {
     "use strict";
+
+    const LAYOUT_APP_ID = "order_release_report";
 
     const PAGE_SIZE = 13;
 
@@ -153,6 +171,7 @@ sap.ui.define(
 
             if (this._enforceSession()) {
               this._startSessionCheck();
+              this._loadLayouts();
               this._loadReleaseLog();
             }
           }.bind(this),
@@ -227,8 +246,369 @@ sap.ui.define(
               sortProperty: oCol.key,
               filterProperty: oCol.key,
               autoResizable: true,
+            }).data("key", oCol.key),
+          );
+        });
+        this._applyDefaultLayout();
+      },
+
+      // ─────────────────────────────────────────────────────────────
+      // LAYOUTS (GET / POST / PUT /api/layout)
+      // ─────────────────────────────────────────────────────────────
+
+      _setAppliedLayout: function (sName) {
+        this.getView().getModel("logModel").setProperty("/appliedLayout", sName || "");
+      },
+
+      _layoutHeaders: function () {
+        var oCookies = this._parseCookies();
+        return Object.assign({}, ngrokHeaders, {
+          "x-rk-empid": oCookies["employeeId"],
+          "x-rk-sesid": oCookies["sessionId"],
+          "x-rk-appid": LAYOUT_APP_ID,
+        });
+      },
+
+      /** GET /api/layout - fetches the user's saved layouts for this app. */
+      _loadLayouts: function () {
+        var sEmpId = this._parseCookies()["employeeId"];
+        var that = this;
+        this._aLayouts = [];
+
+        $.ajax({
+          url:
+            Base_url +
+            "/api/layout?" +
+            $.param({ applicationId: LAYOUT_APP_ID, employeeId: sEmpId }),
+          method: "GET",
+          headers: this._layoutHeaders(),
+          success: function (oResp) {
+            var aRows = Array.isArray(oResp)
+              ? oResp
+              : oResp.values || oResp.results || oResp.result || oResp.data || [];
+            that._aLayouts = aRows
+              .map(function (o) {
+                return {
+                  name: o.layoutName || o.LayoutName || "",
+                  isDefault: (o.isDefault || o.IsDefault) === "X",
+                  columns: o.columns || o.Columns || "",
+                };
+              })
+              .filter(function (o) {
+                return !!o.name;
+              });
+            that._applyDefaultLayout();
+          },
+          error: function (oXHR) {
+            sapShowError(oXHR, "Could not load saved layouts.");
+          },
+        });
+      },
+
+      /** Applies the default layout once both the layouts and the table exist. */
+      _applyDefaultLayout: function () {
+        var oTable = this.byId("logTable");
+        if (this._bDefaultApplied || !oTable || !oTable.getColumns().length) {
+          return;
+        }
+        var oDefault = (this._aLayouts || []).filter(function (o) {
+          return o.isDefault;
+        })[0];
+        if (oDefault) {
+          this._bDefaultApplied = true;
+          this._applyLayoutColumns(oDefault.columns);
+          this._setAppliedLayout(oDefault.name);
+        }
+      },
+
+      /** Shows only the columns named in the comma-separated string. */
+      _applyLayoutColumns: function (sColumns) {
+        var aKeys = String(sColumns || "")
+          .split(",")
+          .map(function (k) {
+            return k.trim().toLowerCase();
+          })
+          .filter(Boolean);
+        var aCols = this.byId("logTable").getColumns();
+        var bAny = aCols.some(function (oCol) {
+          return aKeys.indexOf(oCol.data("key").toLowerCase()) !== -1;
+        });
+        if (!bAny) {
+          return;
+        }
+        aCols.forEach(function (oCol) {
+          oCol.setVisible(aKeys.indexOf(oCol.data("key").toLowerCase()) !== -1);
+        });
+      },
+
+      /** Popup to pick a saved layout and apply it to the table columns. */
+      onLayouts: function () {
+        var that = this;
+        var oTable = this.byId("logTable");
+        var aLayouts = this._aLayouts || [];
+        if (!oTable || !oTable.getColumns().length) {
+          MessageToast.show("Load the report first.");
+          return;
+        }
+        if (!aLayouts.length) {
+          MessageToast.show("No saved layouts found.");
+          return;
+        }
+        var oList = new List({ mode: "SingleSelectLeft", includeItemInSelection: true });
+        aLayouts.forEach(function (o) {
+          var oItem = new ObjectListItem({ title: o.name });
+          if (o.isDefault) {
+            oItem.setFirstStatus(new ObjectStatus({ text: "Default", state: "Success" }));
+          }
+          oList.addItem(oItem);
+        });
+        var oMakeDefault = new CheckBox({
+          text: "Make selected layout default",
+        }).addStyleClass("sapUiSmallMarginBegin");
+
+        // Pre-select the checkbox when the chosen layout is the current default
+        oList.attachSelectionChange(function () {
+          var oSel = oList.getSelectedItem();
+          oMakeDefault.setSelected(
+            !!oSel && !!aLayouts[oList.indexOfItem(oSel)].isDefault,
+          );
+        });
+
+        var oDialog = new Dialog({
+          title: "Layouts",
+          contentWidth: "22rem",
+          content: [oList, oMakeDefault],
+          afterOpen: function () {
+            oList.removeSelections(true);
+          },
+          beginButton: new Button({
+            text: "Apply",
+            type: "Emphasized",
+            press: function () {
+              var oSel = oList.getSelectedItem();
+              if (!oSel) {
+                MessageToast.show("Select a layout.");
+                return;
+              }
+              var oLayout = aLayouts[oList.indexOfItem(oSel)];
+              if (!oLayout.columns) {
+                MessageToast.show("This layout has no saved columns.");
+                return;
+              }
+              that._applyLayoutColumns(oLayout.columns);
+              that._setAppliedLayout(oLayout.name);
+              // PUT only when the default flag actually changed
+              if (oMakeDefault.getSelected() !== !!oLayout.isDefault) {
+                that._makeLayoutDefault(oLayout, oMakeDefault.getSelected());
+              }
+              oDialog.close();
+            },
+          }),
+          endButton: new Button({
+            text: "Cancel",
+            press: function () {
+              oDialog.close();
+            },
+          }),
+          afterClose: function () {
+            oDialog.destroy();
+          },
+        });
+        oDialog.open();
+      },
+
+      /** PUT /api/layout/:app/:emp/:name - sets (isDefault "X") or clears (isDefault "") the default flag. */
+      _makeLayoutDefault: function (oLayout, bDefault) {
+        var oCookies = this._parseCookies();
+        var sEmpId = oCookies["employeeId"];
+        var that = this;
+
+        this.getView().setBusy(true);
+        $.ajax({
+          url:
+            Base_url +
+            "/api/layout/" +
+            encodeURIComponent(LAYOUT_APP_ID) +
+            "/" +
+            encodeURIComponent(sEmpId) +
+            "/" +
+            encodeURIComponent(oLayout.name),
+          method: "PUT",
+          contentType: "application/json",
+          headers: this._layoutHeaders(),
+          data: JSON.stringify({
+            applicationId: LAYOUT_APP_ID,
+            employeeId: sEmpId,
+            layoutName: oLayout.name,
+            isDefault: bDefault ? "X" : "",
+            columns: oLayout.columns,
+            sessionId: oCookies["sessionId"],
+          }),
+          success: function () {
+            MessageToast.show(
+              bDefault
+                ? "'" + oLayout.name + "' is now the default layout."
+                : "'" + oLayout.name + "' is no longer the default layout.",
+            );
+            that._loadLayouts();
+          },
+          error: function (oXHR) {
+            sapShowError(oXHR, "Could not set default layout. Please try again.");
+          },
+          complete: function () {
+            that.getView().setBusy(false);
+          },
+        });
+      },
+
+      /** Opens a panel listing all table columns; visible ones are ticked. */
+      onColumnSettings: function () {
+        var that = this;
+        var oTable = this.byId("logTable");
+        if (!oTable || !oTable.getColumns().length) {
+          MessageToast.show("No columns to configure yet.");
+          return;
+        }
+        var oList = new List({ mode: "MultiSelect", includeItemInSelection: true });
+        oTable.getColumns().forEach(function (oCol) {
+          oList.addItem(
+            new StandardListItem({
+              title: oCol.getLabel().getText(),
+              selected: oCol.getVisible(),
+            }).data("key", oCol.data("key")),
+          );
+        });
+
+        var oSelectAll = new CheckBox({
+          text: "Select All",
+          select: function (oEvt) {
+            oList.getItems().forEach(function (oItem) {
+              oItem.setSelected(oEvt.getParameter("selected"));
+            });
+          },
+        }).addStyleClass("sapUiSmallMarginBegin");
+        var fnSyncSelectAll = function () {
+          oSelectAll.setSelected(
+            oList.getItems().every(function (oItem) {
+              return oItem.getSelected();
             }),
           );
+        };
+        oList.attachSelectionChange(fnSyncSelectAll);
+        fnSyncSelectAll();
+
+        var oDialog = new Dialog({
+          title: "Column Settings",
+          contentWidth: "22rem",
+          contentHeight: "24rem",
+          content: [oSelectAll, oList],
+          beginButton: new Button({
+            text: "Apply",
+            type: "Emphasized",
+            press: function () {
+              var aVisible = [];
+              oList.getItems().forEach(function (oItem) {
+                var sKey = oItem.data("key");
+                var bSel = oItem.getSelected();
+                oTable.getColumns().forEach(function (oCol) {
+                  if (oCol.data("key") === sKey) {
+                    oCol.setVisible(bSel);
+                  }
+                });
+                if (bSel) {
+                  aVisible.push(sKey);
+                }
+              });
+              oDialog.close();
+              that._setAppliedLayout("");
+              that._askLayoutName(aVisible);
+            },
+          }),
+          endButton: new Button({
+            text: "Cancel",
+            press: function () {
+              oDialog.close();
+            },
+          }),
+          afterClose: function () {
+            oDialog.destroy();
+          },
+        });
+        oDialog.open();
+      },
+
+      /** Asks for a layout name; Save stores the visible columns, Cancel keeps the change local. */
+      _askLayoutName: function (aVisible) {
+        var that = this;
+        var oInput = new Input({
+          width: "100%",
+          placeholder: "Layout name",
+          liveChange: function (oEvt) {
+            oSave.setEnabled(!!oEvt.getParameter("value").trim());
+          },
+        });
+        var oDefault = new CheckBox({ text: "Set as default layout" });
+        var oSave = new Button({
+          text: "Save",
+          type: "Emphasized",
+          enabled: false,
+          press: function () {
+            that._setAppliedLayout(oInput.getValue().trim());
+            that._saveLayout(oInput.getValue().trim(), oDefault.getSelected(), aVisible);
+            oDialog.close();
+          },
+        });
+        var oDialog = new Dialog({
+          title: "Save Layout",
+          contentWidth: "20rem",
+          content: [
+            new VBox({
+              items: [new Label({ text: "Layout name" }), oInput, oDefault],
+            }).addStyleClass("sapUiSmallMargin"),
+          ],
+          beginButton: oSave,
+          endButton: new Button({
+            text: "Cancel",
+            press: function () {
+              oDialog.close();
+            },
+          }),
+          afterClose: function () {
+            oDialog.destroy();
+          },
+        });
+        oDialog.open();
+      },
+
+      /** POST /api/layout - saves the layout (name, default flag, visible columns). */
+      _saveLayout: function (sName, bDefault, aVisible) {
+        var oCookies = this._parseCookies();
+        var that = this;
+
+        this.getView().setBusy(true);
+        $.ajax({
+          url: Base_url + "/api/layout",
+          method: "POST",
+          contentType: "application/json",
+          headers: this._layoutHeaders(),
+          data: JSON.stringify({
+            applicationId: LAYOUT_APP_ID,
+            employeeId: oCookies["employeeId"],
+            layoutName: sName,
+            isDefault: bDefault ? "X" : "",
+            columns: aVisible.join(","),
+            sessionId: oCookies["sessionId"],
+          }),
+          success: function () {
+            MessageToast.show("Layout '" + sName + "' saved.");
+            that._loadLayouts();
+          },
+          error: function (oXHR) {
+            sapShowError(oXHR, "Could not save layout. Please try again.");
+          },
+          complete: function () {
+            that.getView().setBusy(false);
+          },
         });
       },
 
@@ -239,6 +619,10 @@ sap.ui.define(
         var p = function (n) {
           return ("0" + n).slice(-2);
         };
+        if (oRaw.Department) {
+          oRaw.Department =
+            oRaw.Department + " - " + ((oRaw.DepartmentDesc || oRaw.departmentDesc || "").trim() || "NA");
+        }
         var m = /\/Date\((-?\d+)\)\//.exec(oRaw.RelDate || "");
         if (m) {
           var d = new Date(parseInt(m[1], 10));
@@ -303,7 +687,17 @@ sap.ui.define(
           MessageToast.show("No data to export.");
           return;
         }
-        var aCols = COLUMNS.map(function (o) {
+        var aVisKeys = this.byId("logTable")
+          .getColumns()
+          .filter(function (c) {
+            return c.getVisible();
+          })
+          .map(function (c) {
+            return c.data("key");
+          });
+        var aCols = COLUMNS.filter(function (o) {
+          return aVisKeys.indexOf(o.key) !== -1;
+        }).map(function (o) {
           return { label: o.label, property: o.key, type: o.number ? "Number" : "String" };
         });
         sap.ui.require(["sap/ui/export/Spreadsheet"], function (Spreadsheet) {
