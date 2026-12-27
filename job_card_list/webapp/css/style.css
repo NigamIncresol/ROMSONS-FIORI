@@ -60,6 +60,10 @@
     font-size: 0.6875rem !important;
 }
 
+.materialTable.logTable .boldStatus .sapMObjectStatusText {
+    font-size: 0.75rem !important;
+}
+
 .materialTable.logTable .sapMText.logSubText {
     font-size: 0.625rem !important;
     color: #6a6d70;

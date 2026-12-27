@@ -11,29 +11,53 @@
 }
 
 .contentHBox {
-    border: 1px solid #e0e0e0;
-    border-radius: 4px;
-    padding: 3px 8px;
-    background-color: #fafafa;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    background-color: transparent;
+    box-shadow: none;
+    gap: 6px;
+}
+
+/* ─── Each field cell as a bordered mini-card ───────────── */
+.panelCol .sapMHBox {
+    gap: 6px;
+    margin-top: 0 !important;
+}
+
+.panelCol .sapMHBox .sapMVBox {
+    flex: 1;
+    background-color: #ffffff;
+    border: 1px solid #e8eaed;
+    border-radius: 5px;
+    padding: 4px 8px 5px;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 /* ─── Content field labels and values ───────────────────── */
-.contentHBox .sapMLbl {
-    font-size: 0.65rem;
-    color: #89919a;
-    margin-bottom: 0;
+.panelCol .sapMHBox .sapMVBox .sapMLbl {
+    font-size: 0.6rem;
+    color: #9ea4aa;
+    margin-bottom: 1px;
     line-height: 1.2;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
 }
-.contentHBox .sapMObjStatusText,
-.contentHBox .sapMObjStatusTitle,
-.contentHBox .sapMObjStatus {
+
+.panelCol .sapMHBox .sapMVBox .sapMObjStatusText,
+.panelCol .sapMHBox .sapMVBox .sapMObjStatusTitle,
+.panelCol .sapMHBox .sapMVBox .sapMObjStatus {
     font-size: 0.72rem;
-    line-height: 1.3;
+    font-weight: 600;
+    line-height: 1.4;
 }
-.contentHBox .sapMObjectNumber .sapMObjectNumberText,
-.contentHBox .sapMObjectNumber .sapMObjectNumberUnit {
+
+.panelCol .sapMHBox .sapMVBox .sapMObjectNumber .sapMObjectNumberText,
+.panelCol .sapMHBox .sapMVBox .sapMObjectNumber .sapMObjectNumberUnit {
     font-size: 0.72rem;
-    line-height: 1.3;
+    font-weight: 600;
+    line-height: 1.4;
 }
 
 
@@ -189,8 +213,8 @@
 
 /* ─── Panel Content Area ──────────────────────────────────── */
 .modernOrderPanel .sapMPanelContent {
-    padding: 0.2rem 0.4rem 0.3rem;
-    background-color: #ffffff;
+    padding: 0.5rem 0.6rem 0.4rem;
+    background-color: #f4f5f6;
     text-align: left;
 }
 
@@ -242,11 +266,12 @@
 
 /* ─── 3-Column Panel Layout ──────────────────────────────── */
 .panelCol {
-    padding: 0.25rem 0.5rem;
+    padding: 0.3rem 0.5rem 0.3rem;
+    background-color: #f4f5f6;
 }
 
 .panelColMid {
-    border-left: 1px solid #e0e0e0;
+    border-left: 1px solid #dde1e5;
 }
 
 
@@ -294,12 +319,24 @@
     box-shadow: none !important;
 }
 
+.colGroupHeader.sapMHBox {
+    background-color: #e8f1fd;
+    border-left: 3px solid #0a6ed1;
+    border-radius: 0 3px 3px 0;
+    padding: 0.18rem 0.5rem;
+    margin-bottom: 0.3rem;
+    box-sizing: border-box;
+}
+
 .colGroupLabel.sapMLbl {
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     font-weight: 900;
     text-transform: uppercase;
-    letter-spacing: 0.07em;
-    color: #32363a;
+    letter-spacing: 0.08em;
+    color: #1a2733;
+    background: transparent;
+    padding: 0;
+    margin: 0;
 }
 
 /* ─── Section Labels ──────────────────────────────────────── */

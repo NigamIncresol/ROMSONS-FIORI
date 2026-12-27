@@ -393,12 +393,12 @@
                                         alignItems="Start"
                                     >
                                         <!-- Column 1: Order Details -->
-                                        <VBox width="33%" class="panelCol">
-                                            <Label text="ORDER DETAILS" class="colGroupLabel" />
+                                        <VBox width="33%" class="panelCol" alignItems="Stretch">
+                                            <HBox width="100%" style="background-color:#e8f1fd;border-left:3px solid #0a6ed1;border-radius:0 3px 3px 0;padding:3px 8px;margin-bottom:4px;box-sizing:border-box"><Label text="ORDER DETAILS" style="font-size:0.7rem;font-weight:900;text-transform:uppercase;letter-spacing:0.08em;color:#1a2733;" /></HBox>
                                             <HBox class="sapUiTinyMarginTop">
                                                 <VBox alignItems="Start" width="50%">
                                                     <Label text="Order ID" />
-                                                    <ObjectStatus text="{ path: 'ordersModel>order', formatter: '.formatFallback' }" state="Information" inverted="true" />
+                                                    <ObjectStatus text="{ path: 'ordersModel>order', formatter: '.formatFallback' }" state="Information" inverted="false" />
                                                 </VBox>
                                                 <VBox alignItems="Start" width="50%">
                                                     <Label text="Order Type" />
@@ -408,7 +408,7 @@
                                             <HBox class="sapUiTinyMarginTop">
                                                 <VBox alignItems="Start" width="50%">
                                                     <Label text="Order Status" />
-                                                    <ObjectStatus text="{= ${ordersModel>orderStatus} + (${ordersModel>orderStatusDesc} ? ' - ' + ${ordersModel>orderStatusDesc} : '') }" state="None" inverted="true" />
+                                                    <ObjectStatus text="{= ${ordersModel>orderStatus} + (${ordersModel>orderStatusDesc} ? ' - ' + ${ordersModel>orderStatusDesc} : '') }" state="None" inverted="false" />
                                                 </VBox>
                                                 <VBox alignItems="Start" width="50%">
                                                     <Label text="Order Date" />
@@ -424,41 +424,41 @@
                                         </VBox>
 
                                         <!-- Column 2: Quantity Details -->
-                                        <VBox width="33%" class="panelCol panelColMid">
-                                            <Label text="ORDER QUANTITY" class="colGroupLabel" />
+                                        <VBox width="33%" class="panelCol panelColMid" alignItems="Stretch">
+                                            <HBox width="100%" style="background-color:#e8f1fd;border-left:3px solid #0a6ed1;border-radius:0 3px 3px 0;padding:3px 8px;margin-bottom:4px;box-sizing:border-box"><Label text="ORDER QUANTITY" style="font-size:0.7rem;font-weight:900;text-transform:uppercase;letter-spacing:0.08em;color:#1a2733;" /></HBox>
                                             <HBox class="sapUiTinyMarginTop">
                                                 <VBox alignItems="Start" width="50%">
                                                     <Label text="Order Qty" />
-                                                    <ObjectStatus text="{ path: 'ordersModel>quantity', formatter: '.formatIndianNumber' }" state="Information" inverted="true" />
+                                                    <ObjectStatus text="{ path: 'ordersModel>quantity', formatter: '.formatIndianNumber' }" state="Information" inverted="false" />
                                                 </VBox>
                                                 <VBox alignItems="Start" width="50%">
                                                     <Label text="Confirmed" />
-                                                    <ObjectStatus text="{ path: 'ordersModel>completedQty', formatter: '.formatIndianNumber' }" state="Success" inverted="true" />
+                                                    <ObjectStatus text="{ path: 'ordersModel>completedQty', formatter: '.formatIndianNumber' }" state="Success" inverted="false" />
                                                 </VBox>
                                             </HBox>
                                             <HBox class="sapUiTinyMarginTop">
                                                 <VBox alignItems="Start" width="50%">
                                                     <Label text="Remaining" />
-                                                    <ObjectStatus text="{ path: 'ordersModel>pendingQty', formatter: '.formatIndianNumber' }" state="Warning" inverted="true" />
+                                                    <ObjectStatus text="{ path: 'ordersModel>pendingQty', formatter: '.formatIndianNumber' }" state="Warning" inverted="false" />
                                                 </VBox>
                                                 <VBox alignItems="Start" width="50%">
                                                     <Label text="Unit" />
-                                                    <ObjectStatus text="{ path: 'ordersModel>unit', formatter: '.formatFallback' }" state="Information" inverted="true" />
+                                                    <ObjectStatus text="{ path: 'ordersModel>unit', formatter: '.formatFallback' }" state="Information" inverted="false" />
                                                 </VBox>
                                             </HBox>
                                         </VBox>
 
                                         <!-- Column 3: Material Details -->
-                                        <VBox width="34%" class="panelCol panelColMid">
-                                            <Label text="MATERIAL DETAILS" class="colGroupLabel" />
+                                        <VBox width="34%" class="panelCol panelColMid" alignItems="Stretch">
+                                            <HBox width="100%" style="background-color:#e8f1fd;border-left:3px solid #0a6ed1;border-radius:0 3px 3px 0;padding:3px 8px;margin-bottom:4px;box-sizing:border-box"><Label text="MATERIAL DETAILS" style="font-size:0.7rem;font-weight:900;text-transform:uppercase;letter-spacing:0.08em;color:#1a2733;" /></HBox>
                                             <HBox class="sapUiTinyMarginTop">
                                                 <VBox alignItems="Start" width="50%">
                                                     <Label text="Family" />
-                                                    <ObjectStatus text="{ path: 'ordersModel>family', formatter: '.formatFallback' }" state="Information" inverted="true" />
+                                                    <ObjectStatus text="{ path: 'ordersModel>family', formatter: '.formatFallback' }" state="Information" inverted="false" />
                                                 </VBox>
                                                 <VBox alignItems="Start" width="50%">
                                                     <Label text="Material Code" />
-                                                    <ObjectStatus text="{ path: 'ordersModel>material', formatter: '.formatFallback' }" state="Information" inverted="true" />
+                                                    <ObjectStatus text="{ path: 'ordersModel>material', formatter: '.formatFallback' }" state="Information" inverted="false" />
                                                 </VBox>
                                             </HBox>
                                             <HBox class="sapUiTinyMarginTop">

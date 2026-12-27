@@ -238,28 +238,29 @@
                     />
                 </VBox>
 
-                <!-- Export (just above the table) -->
-                <HBox
-                    justifyContent="End"
-                    visible="{= ${jobCardsModel>/jobCards/length} > 0 }"
-                    class="sapUiTinyMarginBottom"
-                >
-                    <Button
-                        icon="sap-icon://excel-attachment"
-                        text="Export as Excel"
-                        type="Emphasized"
-                        press="onExportExcel"
-                    />
-                </HBox>
-
                 <!-- One entry per job card -->
                 <Table
                     visible="{= ${jobCardsModel>/jobCards/length} > 0 }"
                     items="{jobCardsModel>/jobCards}"
                     alternateRowColors="true"
-                    sticky="ColumnHeaders"
-                    class="materialTable"
+                    sticky="ColumnHeaders,HeaderToolbar"
+                    class="materialTable logTable"
                 >
+                    <headerToolbar>
+                        <OverflowToolbar>
+                            <Title
+                                text="{= 'Job Cards (' + ${jobCardsModel>/jobCards/length} + ')' }"
+                                level="H5"
+                            />
+                            <ToolbarSpacer />
+                            <Button
+                                icon="sap-icon://excel-attachment"
+                                text="Export as Excel"
+                                type="Emphasized"
+                                press="onExportExcel"
+                            />
+                        </OverflowToolbar>
+                    </headerToolbar>
                     <columns>
                         <Column width="16%">
                             <Text text="Job Card No" />
