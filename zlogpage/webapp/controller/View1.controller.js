@@ -152,7 +152,7 @@ sap.ui.define(
             if (oData.status === "S" && !oData.isDefaultPassword) {
               MessageToast.show("Login Successful");
 
-              // Fetch launchpad tiles config
+              // Fetch launchpad tiles config, then navigate
               $.ajax({
                 url: Base_url + "/api/employeeinfo/launchpadtiles/" + oData.employeeId + "/" + oData.sessionId,
                 method: "GET",
@@ -169,18 +169,21 @@ sap.ui.define(
                     "appIds=" +
                     encodeURIComponent(sAppIds) +
                     "; " + expires + "; path=/; SameSite=Lax";
+
+                  that.getOwnerComponent().getRouter().navTo("RouteView2", {
+                    employeeId: oData.employeeId,
+                    plant: oData.plant,
+                  });
                 },
                 error: function (xhr) {
                   console.log("Launchpad Tiles Error:", xhr);
+                  // Navigate anyway so user is not stuck on login screen
+                  that.getOwnerComponent().getRouter().navTo("RouteView2", {
+                    employeeId: oData.employeeId,
+                    plant: oData.plant,
+                  });
                 }
               });
-
-              setTimeout(function () {
-                that.getOwnerComponent().getRouter().navTo("RouteView2", {
-                  employeeId: oData.employeeId,
-                  plant: oData.plant,
-                });
-              }, 2000);
             }
           },
 

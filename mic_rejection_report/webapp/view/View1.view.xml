@@ -1,0 +1,221 @@
+<mvc:View
+    controllerName="micrejectionreport.controller.View1"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:core="sap.ui.core"
+    xmlns:table="sap.ui.table"
+>
+    <f:DynamicPage
+        id="dynamicPage"
+        fitContent="false"
+        toggleHeaderOnTitleClick="true"
+        busyIndicatorDelay="0"
+    >
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <HBox alignItems="Center">
+                        <Image
+                            id="logoImage"
+                            height="36px"
+                            class="sapUiSmallMarginEnd logoRounded"
+                        />
+                        <Title text="{i18n>title}" />
+                    </HBox>
+                </f:heading>
+                <f:actions>
+                    <Button
+                        id="empIdBtn"
+                        icon="sap-icon://employee"
+                        text="{appModel>/employeeId}"
+                        type="Ghost"
+                        tooltip="Employee Info"
+                        press=".onEmpIdPress"
+                        class="sapUiSmallMarginEnd headerBadgeBtn"
+                    >
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="Low" />
+                        </layoutData>
+                    </Button>
+                    <Button
+                        icon="sap-icon://factory"
+                        text="{appModel>/plant}"
+                        type="Ghost"
+                        enabled="false"
+                        tooltip="Plant"
+                        class="sapUiSmallMarginEnd headerBadgeBtn"
+                    >
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="Low" />
+                        </layoutData>
+                    </Button>
+                    <Button
+                        icon="sap-icon://log"
+                        text="Logout"
+                        type="Negative"
+                        press=".onLogout"
+                    />
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <HBox width="100%" class="filterBar">
+                    <VBox class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                        <Label text="Plant" required="true" />
+                        <Input
+                            width="100%"
+                            value="{criteria>/plant}"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelp"
+                        >
+                            <customData>
+                                <core:CustomData key="field" value="plant" />
+                            </customData>
+                        </Input>
+                    </VBox>
+                    <VBox class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                        <Label text="Inspection Type" required="true" />
+                        <Input
+                            width="100%"
+                            value="{criteria>/inspType}"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelp"
+                        >
+                            <customData>
+                                <core:CustomData key="field" value="inspType" />
+                            </customData>
+                        </Input>
+                    </VBox>
+                    <VBox class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                        <Label text="Date Range" required="true" />
+                        <DateRangeSelection
+                            id="dateRange"
+                            width="100%"
+                            dateValue="{criteria>/dateFrom}"
+                            secondDateValue="{criteria>/dateTo}"
+                            displayFormat="dd-MM-yyyy"
+                            delimiter="to"
+                            change=".onDateChange"
+                        />
+                    </VBox>
+                    <VBox class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                        <Label text="Material Code" required="false" />
+                        <Input
+                            width="100%"
+                            value="{criteria>/material}"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelp"
+                        >
+                            <customData>
+                                <core:CustomData key="field" value="material" />
+                            </customData>
+                        </Input>
+                    </VBox>
+                    <VBox class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                        <Label text="Inspection Lot" required="false" />
+                        <Input
+                            width="100%"
+                            value="{criteria>/inspLot}"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelp"
+                        >
+                            <customData>
+                                <core:CustomData key="field" value="inspLot" />
+                            </customData>
+                        </Input>
+                    </VBox>
+                    <VBox class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                        <Label text="House ID" required="false" />
+                        <Input
+                            width="100%"
+                            value="{criteria>/house}"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelp"
+                        >
+                            <customData>
+                                <core:CustomData key="field" value="house" />
+                            </customData>
+                        </Input>
+                    </VBox>
+                    <VBox class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                        <Label text="Department" required="false" />
+                        <Input
+                            width="100%"
+                            value="{criteria>/department}"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelp"
+                        >
+                            <customData>
+                                <core:CustomData key="field" value="department" />
+                            </customData>
+                        </Input>
+                    </VBox>
+                    <HBox alignItems="End" class="filterActions sapUiTinyMarginBottom">
+                        <Button
+                            text="Find"
+                            icon="sap-icon://search"
+                            type="Emphasized"
+                            class="sapUiTinyMarginEnd"
+                            press=".onFind"
+                        />
+                        <Button
+                            text="Clear"
+                            icon="sap-icon://clear-filter"
+                            press=".onClearFilters"
+                        />
+                    </HBox>
+                </HBox>
+            </f:DynamicPageHeader>
+        </f:header>
+
+        <f:content>
+            <VBox>
+                <IllustratedMessage
+                    visible="{= !${report>/hasResults} }"
+                    illustrationType="sapIllus-NoData"
+                    title="No data yet"
+                    description="Choose your filters and press Find."
+                />
+                <VBox visible="{report>/hasResults}" class="sapUiSmallMargin">
+                    <HBox justifyContent="End" alignItems="Center" class="sapUiTinyMarginBottom">
+                        <ObjectStatus
+                            icon="sap-icon://table-view"
+                            text="Layout: {report>/appliedLayout}"
+                            visible="{= !!${report>/appliedLayout} }"
+                            class="sapUiSmallMarginEnd"
+                        />
+                        <Button
+                            text="Column Settings"
+                            icon="sap-icon://action-settings"
+                            class="sapUiTinyMarginEnd"
+                            press=".onColumnSettings"
+                        />
+                        <Button
+                            text="Layouts"
+                            icon="sap-icon://table-view"
+                            class="sapUiTinyMarginEnd"
+                            press=".onLayouts"
+                        />
+                        <Button
+                            text="Export to Excel"
+                            icon="sap-icon://excel-attachment"
+                            type="Emphasized"
+                            press=".onExportExcel"
+                        />
+                    </HBox>
+                    <table:Table
+                        id="reportTable"
+                        selectionMode="None"
+                        visibleRowCountMode="Fixed"
+                        rowCount="15"
+                        enableColumnReordering="false"
+                        noData="No rejections found for the selected filters."
+                    />
+                </VBox>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

@@ -58,6 +58,8 @@ sap.ui.define(
     const Operator_Performance_Report_Url = "http://localhost:9020/index.html";
     const Release_Log_Report_Url = "http://localhost:9022/index.html";
     const Material_Document_List_Url = "http://localhost:9024/index.html";
+    const MIC_Report_Url = "http://localhost:9027/index.html";
+    const Material_Reservation_Any_Url = "http://localhost:9026/index.html";
 
     // ═══════════════════════════════════════════════════════════
     // INTERNAL URLs — uncomment this block to use production
@@ -108,6 +110,10 @@ sap.ui.define(
     //   "https://romsonsfiori.incresol.com/ReleaseLogReport/index.html";
     // const Material_Document_List_Url =
     //   "https://romsonsfiori.incresol.com/MaterialDocumentList/index.html";
+    // const MIC_Report_Url =
+    //   "https://romsonsfiori.incresol.com/MICReport/index.html";
+    // const Material_Reservation_Any_Url =
+    //   "https://romsonsfiori.incresol.com/CreateMaterialReservationAny/index.html";
 
     // ═══════════════════════════════════════════════════════════
     // PRODUCTION URLs — uncomment this block to use production
@@ -157,6 +163,10 @@ sap.ui.define(
     //   "https://webapps.romsons.com/ReleaseLogReport/index.html";
     // const Material_Document_List_Url =
     //   "https://webapps.romsons.com/MaterialDocumentList/index.html";
+    // const MIC_Report_Url =
+    //   "https://webapps.romsons.com/MICReport/index.html";
+    // const Material_Reservation_Any_Url =
+    //   "https://webapps.romsons.com/CreateMaterialReservationAny/index.html";
 
     return Controller.extend("zlogpage.controller.View2", {
       // =========================================================
@@ -342,6 +352,7 @@ sap.ui.define(
         tileJobCardList:            "jobcard_list",
         tilePrintJobCard:           "jobcard_print",
         tileCreateReservation:      "reservation_create",
+        tileCreateReservationAny:   "reservation_create",
         tileReservationList:        "reservation_list",
         tileReservationDetail:      "reservation_detail",
         tilePrintRequisition:       "reservation_print",
@@ -359,7 +370,8 @@ sap.ui.define(
         tileStockReport:            "stock_report",
         tileOperatorPerformance:    "operator_perf",
         tileReleaseLogReport:       "order_release_report",
-        tileMaterialDocList:        "material_doc_list"
+        tileMaterialDocList:        "material_doc_list",
+        tileMICReport:              "mic_rejection"
       },
 
       // =========================================================
@@ -420,12 +432,12 @@ sap.ui.define(
         var aGroups = [
           { label: "grpLabelProductionOrder", box: "grpBoxProductionOrder", tiles: ["tileProductionOrderList"] },
           { label: "grpLabelOperator",        box: "grpBoxOperator",        tiles: ["tileOperatorAssignment", "tileJobCardList", "tilePrintJobCard"] },
-          { label: "grpLabelReservation",     box: "grpBoxReservation",     tiles: ["tileCreateReservation", "tileReservationList", "tileReservationDetail", "tilePrintRequisition"] },
+          { label: "grpLabelReservation",     box: "grpBoxReservation",     tiles: ["tileCreateReservation", "tileCreateReservationAny", "tileReservationList", "tileReservationDetail", "tilePrintRequisition"] },
           { label: "grpLabelIssue",           box: "grpBoxIssue",           tiles: ["tileCreateIssue", "tileIssueList", "tileIssueDetail", "tilePrintIssue"] },
           { label: "grpLabelConfirmation",    box: "grpBoxConfirmation",    tiles: ["tileReceiptConfirmation", "tileReceiptList", "tilePrintReceiving"] },
           { label: "grpLabelOrderConf",       box: "grpBoxOrderConf",       tiles: ["tileOrderConfirmation", "tileGRNPost", "tileJobCardConfirmationList"] },
           { label: "grpLabelTransfer",        box: "grpBoxTransfer",        tiles: ["tileStockTransfer"] },
-          { label: "grpLabelReports",         box: "grpBoxReports",         tiles: ["tileStockReport", "tileOperatorPerformance", "tileReleaseLogReport", "tileMaterialDocList"] }
+          { label: "grpLabelReports",         box: "grpBoxReports",         tiles: ["tileStockReport", "tileOperatorPerformance", "tileReleaseLogReport", "tileMaterialDocList", "tileMICReport"] }
         ];
 
         aGroups.forEach(function (oGrp) {
@@ -652,6 +664,16 @@ sap.ui.define(
       onOpenMaterialDocumentList: function () {
         if (!this._isTileAllowed("tileMaterialDocList")) { return; }
         window.open(Material_Document_List_Url, "_blank");
+      },
+
+      onOpenMICReport: function () {
+        if (!this._isTileAllowed("tileMICReport")) { return; }
+        window.open(MIC_Report_Url, "_blank");
+      },
+
+      onOpenCreateMaterialReservationAny: function () {
+        if (!this._isTileAllowed("tileCreateReservationAny")) { return; }
+        window.open(Material_Reservation_Any_Url, "_blank");
       },
 
       // =========================================================

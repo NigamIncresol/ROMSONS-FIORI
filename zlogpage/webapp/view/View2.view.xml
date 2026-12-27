@@ -143,8 +143,21 @@
                         <GenericTile
                             id="tileCreateReservation"
                             header="Create Material Reservation"
+                            subheader="Configured SLOC"
                             frameType="OneByOne"
                             press="onOpenMaterialRequest"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://cart-4" />
+                            </TileContent>
+                        </GenericTile>
+
+                        <GenericTile
+                            id="tileCreateReservationAny"
+                            header="Create Material Reservation"
+                            subheader="Any SLOC"
+                            frameType="OneByOne"
+                            press="onOpenCreateMaterialReservationAny"
                         >
                             <TileContent>
                                 <ImageContent src="sap-icon://cart-4" />
@@ -384,6 +397,17 @@
                         >
                             <TileContent>
                                 <ImageContent src="sap-icon://list" />
+                            </TileContent>
+                        </GenericTile>
+
+                        <GenericTile
+                            id="tileMICReport"
+                            header="MIC Report"
+                            frameType="OneByOne"
+                            press="onOpenMICReport"
+                        >
+                            <TileContent>
+                                <ImageContent src="sap-icon://quality-issue" />
                             </TileContent>
                         </GenericTile>
                     </HBox>
