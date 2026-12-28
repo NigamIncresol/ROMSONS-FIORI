@@ -113,6 +113,211 @@ sap.ui.define(
       if (_aSapErrQ.length === 1) sapShowNextError();
     }
 
+
+    // Value help dialog with numbered pages (1 2 3 ...). The API returns
+    // { values:[{key, text, info}], top, skip, has_more }; every page
+    // and every search is fetched from the API with top / skip / search.
+    function sapValueHelp(oOpts) {
+      var PAGE_SIZE = 100;
+      var iPage = 1;
+      var iSeq = 0;
+      var iTimer = null;
+      var sQuery = "";
+      var mSelected = {};
+      (oOpts.selected || []).forEach(function (oSel) {
+        mSelected[oSel.key] = oSel.text;
+      });
+      var fnMap =
+        oOpts.map ||
+        function (r) {
+          return {
+            key: String(r.key),
+            title: String(r.key),
+            desc: [r.text, r.info].filter(Boolean).join("  |  "),
+          };
+        };
+
+      var oList = new sap.m.List({
+        mode: oOpts.multi ? "MultiSelect" : "SingleSelectMaster",
+        includeItemInSelection: true,
+        noDataText: "No values found.",
+      });
+      var oPager = new sap.m.FlexBox({
+        alignItems: "Center",
+      });
+      var oSearch = new sap.m.SearchField({
+        width: "100%",
+        placeholder: "Search...",
+        liveChange: function (oEvent) {
+          sQuery = (oEvent.getParameter("newValue") || "").trim();
+          clearTimeout(iTimer);
+          iTimer = setTimeout(function () {
+            load(1);
+          }, 350);
+        },
+      });
+
+      function renderPager(iPages) {
+        oPager.destroyItems();
+        function addButton(sText, iTarget, bCurrent, bEnabled) {
+          oPager.addItem(
+            new sap.m.Button({
+              text: sText,
+              type: bCurrent ? "Emphasized" : "Transparent",
+              enabled: bEnabled,
+              press: function () {
+                if (!bCurrent) load(iTarget);
+              },
+            }),
+          );
+        }
+        addButton("‹", iPage - 1, false, iPage > 1);
+        var iPrev = 0;
+        for (var i = 1; i <= iPages; i++) {
+          if (i !== 1 && i !== iPages && Math.abs(i - iPage) > 1) continue;
+          if (i - iPrev > 1) oPager.addItem(new sap.m.Text({ text: "…" }));
+          addButton(String(i), i, i === iPage, true);
+          iPrev = i;
+        }
+        addButton("›", iPage + 1, false, iPage < iPages);
+      }
+
+      function render(oResp) {
+        var aRows = Array.isArray(oResp)
+          ? oResp
+          : (oResp &&
+              (oResp.values ||
+                oResp.results ||
+                oResp.result ||
+                oResp.data ||
+                oResp.response)) ||
+            [];
+        var sTyped = sQuery.toUpperCase();
+        oList.destroyItems();
+        aRows.forEach(function (oRow) {
+          var o = fnMap(oRow);
+          var oItem = new sap.m.StandardListItem({
+            title: o.title,
+            description: o.desc || "",
+            selected: !!oOpts.multi && o.key in mSelected,
+          });
+          oItem.data("vh", { key: o.key, text: o.text, row: oRow, item: o });
+          // Also narrow the page on screen in case the API ignores "search"
+          if (oOpts.localFilter !== false) {
+            oItem.setVisible(
+              [o.key, o.title, o.desc].join(" ").toUpperCase().indexOf(sTyped) !==
+                -1,
+            );
+          }
+          oList.addItem(oItem);
+        });
+        // Only has_more decides whether a next page is offered
+        renderPager(oResp && oResp.has_more ? iPage + 1 : iPage);
+      }
+
+      function load(iTarget) {
+        var iReq = ++iSeq;
+        var oParams = { top: PAGE_SIZE, skip: (iTarget - 1) * PAGE_SIZE };
+        if (sQuery) oParams.search = sQuery;
+        oDialog.setBusy(true);
+        oOpts.request(oParams).then(
+          function (oResp) {
+            if (iReq !== iSeq) return;
+            iPage = iTarget;
+            render(oResp);
+            oDialog.setBusy(false);
+          },
+          function (oXHR) {
+            if (iReq !== iSeq) return;
+            oDialog.setBusy(false);
+            sapShowError(oXHR, "Could not load the value help.");
+          },
+        );
+      }
+
+      if (oOpts.multi) {
+        oList.attachSelectionChange(function (oEvent) {
+          oEvent.getParameter("listItems").forEach(function (oItem) {
+            var o = oItem.data("vh");
+            if (oItem.getSelected()) mSelected[o.key] = o.text;
+            else delete mSelected[o.key];
+          });
+        });
+      } else {
+        oList.attachSelectionChange(function (oEvent) {
+          var o = oEvent.getParameter("listItem").data("vh");
+          oDialog.close();
+          oOpts.onSelect(o.item, o.row);
+        });
+      }
+
+      var aButtons = [];
+      if (oOpts.multi) {
+        aButtons.push(
+          new sap.m.Button({
+            text: "OK",
+            type: "Emphasized",
+            press: function () {
+              oDialog.close();
+              oOpts.onOk(mSelected);
+            },
+          }),
+        );
+      }
+      if (oOpts.onClear) {
+        aButtons.push(
+          new sap.m.Button({
+            text: "Clear",
+            press: function () {
+              oDialog.close();
+              oOpts.onClear();
+            },
+          }),
+        );
+      }
+      aButtons.push(
+        new sap.m.Button({
+          text: "Cancel",
+          press: function () {
+            oDialog.close();
+          },
+        }),
+      );
+
+      var oDialog = new sap.m.Dialog({
+        title: oOpts.title,
+        contentWidth: "420px",
+        contentHeight: "60vh",
+        subHeader: new sap.m.Bar({ contentMiddle: [oSearch] }),
+        content: [oList],
+        // page numbers on the left, dialog buttons on the right
+        footer: new sap.m.Toolbar({
+          content: [oPager, new sap.m.ToolbarSpacer()].concat(aButtons),
+        }),
+        afterClose: function () {
+          clearTimeout(iTimer);
+          iSeq++;
+          if (oOpts.afterClose) oOpts.afterClose();
+          oDialog.destroy();
+        },
+      });
+      if (oOpts.view) oOpts.view.addDependent(oDialog);
+      oDialog.open();
+      load(1);
+    }
+
+    // request() for sapValueHelp when the value help is a plain GET url
+    function sapF4Request(sUrl, oHeaders) {
+      return function (oParams) {
+        return $.ajax({
+          url: sUrl + (sUrl.indexOf("?") > -1 ? "&" : "?") + $.param(oParams),
+          method: "GET",
+          headers: oHeaders || ngrokHeaders,
+          dataType: "json",
+        });
+      };
+    }
+
     return Controller.extend("materialtransfersloc.controller.View1", {
       onInit: function () {
         this.getView().attachAfterRendering(
@@ -191,69 +396,20 @@ sap.ui.define(
 
       /** F4 list of storage locations; calls fnSelect(key) on selection. */
       _openSlocValueHelp: function (sTitle, fnSelect) {
+        var that = this;
         var oCookies = this._parseCookies();
-        var oList = new List({ mode: "SingleSelectMaster" });
-        var oSearch = new SearchField({
-          liveChange: function (oEvt) {
-            var sQ = (oEvt.getParameter("newValue") || "").toUpperCase();
-            oList.getItems().forEach(function (oItem) {
-              oItem.setVisible(
-                (oItem.getTitle() + " " + oItem.getDescription())
-                  .toUpperCase()
-                  .indexOf(sQ) !== -1,
-              );
-            });
-          },
-        });
-        var oDlg = new Dialog({
+        sapValueHelp({
+          view: this.getView(),
           title: sTitle,
-          contentWidth: "28rem",
-          contentHeight: "24rem",
-          content: [oSearch, oList],
-          endButton: new Button({
-            text: "Cancel",
-            press: function () {
-              oDlg.close();
-            },
-          }),
-          afterClose: function () {
-            oDlg.destroy();
-          },
-        });
-        oList.attachSelectionChange(function (oEvt) {
-          fnSelect(oEvt.getParameter("listItem").getTitle());
-          oDlg.close();
-        });
-
-        oDlg.open();
-        oDlg.setBusy(true);
-        $.ajax({
-          url:
-            Base_url +
-            "/api/f4/material_transfer/storage_locations?" +
-            $.param({
-              empid: oCookies["employeeId"],
-              sesid: oCookies["sessionId"],
-              plant: oCookies["plant"],
-            }),
-          method: "GET",
-          headers: ngrokHeaders,
-          success: function (oResp) {
-            var aRows = Array.isArray(oResp) ? oResp : oResp.values || [];
-            aRows.forEach(function (oRow) {
-              oList.addItem(
-                new StandardListItem({
-                  title: oRow.key,
-                  description: oRow.text,
-                }),
-              );
-            });
-          },
-          error: function (oXHR) {
-            sapShowError(oXHR, "Could not load storage location list.");
-          },
-          complete: function () {
-            oDlg.setBusy(false);
+          request: sapF4Request(Base_url +
+              "/api/f4/material_transfer/storage_locations?" +
+              $.param({
+                empid: oCookies["employeeId"],
+                sesid: oCookies["sessionId"],
+                plant: oCookies["plant"],
+              })),
+          onSelect: function (oItem, oRow) {
+            fnSelect(oItem.key);
           },
         });
       },
