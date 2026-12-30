@@ -577,7 +577,7 @@
                                     <Label
                                         text="Actual Cycle Time"
                                         required="{= ${productionOrderModel>/IsMouldOrder} === 'X' }"
-                                        visible="{= ${productionOrderModel>/IsMouldOrder} === 'X' || ${productionOrderModel>/orderType} === 'ZP06' }"
+                                        visible="{= ${productionOrderModel>/IsMouldOrder} === 'X' || ${productionOrderModel>/orderType} === 'ZSTL' }"
                                     />
                                     <MaskInput
                                         value="{confirmationHeaderModel>/actualCycleTime}"
@@ -585,7 +585,7 @@
                                         placeholderSymbol="-"
                                         placeholder="--:--:--"
                                         change=".onActualCycleTimeChange"
-                                        visible="{= ${productionOrderModel>/IsMouldOrder} === 'X' || ${productionOrderModel>/orderType} === 'ZP06' }"
+                                        visible="{= ${productionOrderModel>/IsMouldOrder} === 'X' || ${productionOrderModel>/orderType} === 'ZSTL' }"
                                     />
 
                                     <Label

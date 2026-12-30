@@ -5,7 +5,7 @@
     xmlns:f="sap.f"
     xmlns:table="sap.ui.table"
 >
-    <f:DynamicPage id="reworkPage" class="pcPage" fitContent="true">
+    <f:DynamicPage id="reworkPage" class="pcPage" fitContent="false">
         <f:title>
             <f:DynamicPageTitle class="pcHeader">
                 <f:heading>
@@ -106,7 +106,8 @@
                 rows="{reworkModel>/items}"
                 busy="{reworkModel>/busy}"
                 selectionMode="None"
-                visibleRowCountMode="Auto"
+                visibleRowCountMode="Fixed"
+                visibleRowCount="10"
                 noData="No rework details to display"
                 class="sapUiSmallMargin"
             >

@@ -5,7 +5,7 @@
     xmlns:f="sap.f"
     xmlns:table="sap.ui.table"
 >
-    <f:DynamicPage id="dynamicPage" class="pcPage" fitContent="true">
+    <f:DynamicPage id="dynamicPage" class="pcPage" fitContent="false">
         <f:title>
             <f:DynamicPageTitle class="pcHeader">
                 <f:heading>
@@ -127,7 +127,8 @@
                 busy="{listModel>/busy}"
                 selectionMode="Single"
                 selectionBehavior="RowOnly"
-                visibleRowCountMode="Auto"
+                visibleRowCountMode="Fixed"
+                visibleRowCount="10"
                 rowActionCount="0"
                 noData="No orders to display"
                 class="sapUiSmallMargin pcTable"

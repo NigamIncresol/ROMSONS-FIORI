@@ -22,7 +22,7 @@ sap.ui.define(
     const QTY_RULE_GOODS_MOVEMENT = "CONF_PROP";
 
     // Order type for which the user is asked for Actual Cycle Time (besides mould orders)
-    const ORDER_TYPE_CYCLE_TIME_REQUIRED = "ZP06";
+    const ORDER_TYPE_CYCLE_TIME_REQUIRED = "ZSTL";
 
     const ngrokHeaders = {
       "ngrok-skip-browser-warning": "69420",
@@ -2350,7 +2350,7 @@ sap.ui.define(
           }
         }
 
-        // Order type ZP06: cycle time is only asked for, not enforced - the
+        // Order type ZSTL: cycle time is only asked for, not enforced - the
         // user may continue without it (no Min/Max range applies here).
         if (
           !bCycleTimeAsked &&
